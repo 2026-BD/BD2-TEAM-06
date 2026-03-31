@@ -1,18 +1,96 @@
-import { useCallback, useState } from 'react'
-import { motion } from 'framer-motion'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
 import { FileUploadCard } from './components/FileUploadCard'
 import { Navbar } from './components/Navbar'
 import { PrimaryButton } from './components/PrimaryButton'
 
 function App() {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([])
+  const [toast, setToast] = useState<{ message: string; kind: 'success' | 'error' } | null>(null)
+  const toastTimeoutRef = useRef<number | null>(null)
 
-  const handleFilesSelected = useCallback((files: File[]) => {
-    setSelectedFiles(files)
+  const showToast = useCallback((message: string, kind: 'success' | 'error' = 'success') => {
+    if (toastTimeoutRef.current !== null) {
+      window.clearTimeout(toastTimeoutRef.current)
+    }
+
+    setToast({ message, kind })
+    toastTimeoutRef.current = window.setTimeout(() => {
+      setToast(null)
+      toastTimeoutRef.current = null
+    }, 2600)
   }, [])
+
+  useEffect(() => {
+    return () => {
+      if (toastTimeoutRef.current !== null) {
+        window.clearTimeout(toastTimeoutRef.current)
+      }
+    }
+  }, [])
+
+  const handleFilesSelected = useCallback(async (files: File[]) => {
+    setSelectedFiles(files)
+
+    if (files.length === 0) {
+      return
+    }
+
+    const selectedFile = files[0]
+    const extension = selectedFile.name.split('.').pop()?.toLowerCase()
+
+    if (extension !== 'csv' && extension !== 'xml') {
+      showToast('Formato non supportato. Carica solo file .csv o .xml.', 'error')
+      return
+    }
+
+    try {
+      const response = await fetch(`http://localhost:3001/upload?ext=${extension}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          'X-Original-Name': selectedFile.name,
+        },
+        body: selectedFile,
+      })
+
+      const payload = (await response.json()) as { fileName?: string; error?: string }
+
+      if (!response.ok) {
+        throw new Error(payload.error ?? 'Upload non riuscito')
+      }
+
+      showToast(`file ${extension.toUpperCase()} caricato correttamente.`, 'success')
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Errore durante il caricamento'
+      showToast(message, 'error')
+    }
+  }, [showToast])
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-canvas text-ink antialiased">
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: -18, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -14, scale: 0.98 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            className="pointer-events-none fixed left-1/2 top-4 z-50 w-[calc(100%-1.5rem)] max-w-lg -translate-x-1/2"
+          >
+            <div
+              className={`rounded-3xl border px-5 py-3 text-center text-sm font-medium shadow-[0_20px_40px_rgba(15,15,15,0.15)] backdrop-blur-2xl sm:text-base ${
+                toast.kind === 'success'
+                  ? 'border-emerald-200/80 bg-white/85 text-emerald-700'
+                  : 'border-red-200/80 bg-white/85 text-red-700'
+              }`}
+            >
+              {toast.message}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <div className="pointer-events-none absolute inset-0">
         <div className="absolute -left-24 top-16 h-64 w-64 rounded-full bg-accent/15 blur-3xl" />
         <div className="absolute -right-20 bottom-8 h-72 w-72 rounded-full bg-zinc-200/70 blur-3xl" />

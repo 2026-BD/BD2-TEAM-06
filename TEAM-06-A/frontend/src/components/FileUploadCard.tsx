@@ -9,6 +9,7 @@ type FileUploadCardProps = {
 
 export function FileUploadCard({ files, onFilesSelected }: FileUploadCardProps) {
   const [isDragging, setIsDragging] = useState(false)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const updateFiles = useCallback(
@@ -16,7 +17,21 @@ export function FileUploadCard({ files, onFilesSelected }: FileUploadCardProps) 
       if (!fileList) {
         return
       }
-      onFilesSelected(Array.from(fileList))
+
+      const allowedExtensions = ['csv', 'xml']
+      const nextFile = Array.from(fileList).find((file) => {
+        const extension = file.name.split('.').pop()?.toLowerCase()
+        return extension !== undefined && allowedExtensions.includes(extension)
+      })
+
+      if (!nextFile) {
+        setErrorMessage('Only .csv and .xml files are supported.')
+        onFilesSelected([])
+        return
+      }
+
+      setErrorMessage(null)
+      onFilesSelected([nextFile])
     },
     [onFilesSelected],
   )
@@ -67,7 +82,7 @@ export function FileUploadCard({ files, onFilesSelected }: FileUploadCardProps) 
           Drop files here
         </h2>
         <p className="mt-2 max-w-md text-sm text-black/55 sm:text-base">
-          Drag and drop a file, or select it from your device.
+          Drag and drop one .csv or .xml file, or select it from your device. The file is uploaded immediately.
         </p>
 
         <div className="mt-6">
@@ -78,7 +93,7 @@ export function FileUploadCard({ files, onFilesSelected }: FileUploadCardProps) 
               inputRef.current?.click()
             }}
           >
-            Select Files
+            Select File
           </PrimaryButton>
         </div>
 
@@ -86,10 +101,16 @@ export function FileUploadCard({ files, onFilesSelected }: FileUploadCardProps) 
           ref={inputRef}
           type="file"
           className="sr-only"
-          multiple
+          accept=".csv,.xml,text/csv,application/xml,text/xml"
           onChange={(event) => updateFiles(event.target.files)}
         />
       </label>
+
+      {errorMessage && (
+        <p className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">
+          {errorMessage}
+        </p>
+      )}
 
       {files.length > 0 && (
         <motion.ul
@@ -97,7 +118,7 @@ export function FileUploadCard({ files, onFilesSelected }: FileUploadCardProps) 
           animate={{ opacity: 1, y: 0 }}
           className="mt-5 space-y-2"
         >
-          {files.slice(0, 4).map((file) => (
+          {files.slice(0, 1).map((file) => (
             <li
               key={`${file.name}-${file.lastModified}`}
               className="flex items-center justify-between rounded-2xl border border-black/10 bg-white/80 px-4 py-3 text-sm"
@@ -106,9 +127,6 @@ export function FileUploadCard({ files, onFilesSelected }: FileUploadCardProps) 
               <span className="shrink-0 text-black/45">{formatSize(file.size)}</span>
             </li>
           ))}
-          {files.length > 4 && (
-            <li className="px-1 text-xs text-black/45">+ {files.length - 4} more files selected</li>
-          )}
         </motion.ul>
       )}
     </motion.section>
