@@ -96,7 +96,7 @@ function App() {
         <div className="absolute -right-20 bottom-8 h-72 w-72 rounded-full bg-zinc-200/70 blur-3xl" />
       </div>
 
-      <div className="relative mx-auto flex min-h-screen w-full max-w-6xl flex-col px-4 pb-8 pt-4 sm:px-8 sm:pb-12 sm:pt-6 lg:px-12">
+      <div className="relative mx-auto flex min-h-screen w-full max-w-6xl flex-col px-4 pb-28 pt-4 sm:px-8 sm:pb-12 sm:pt-6 lg:px-12">
         <Navbar />
 
         <main className="mt-10 flex flex-1 flex-col items-center justify-center gap-12 sm:gap-16">
