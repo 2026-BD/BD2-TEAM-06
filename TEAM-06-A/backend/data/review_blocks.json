@@ -1,0 +1,67 @@
+{
+  "nutrizione": {
+    "incipit": [
+      "Ottimo integratore,", "Prodotto fantastico,", "Non male,", "Sinceramente,",
+      "Ho provato di meglio,", "Gusto sorprendente,", "Qualità eccellente,", 
+      "Un po' deluso,", "Perfetto per i miei macro,", "Finalmente un prodotto valido,", 
+      "Come da aspettative,", "Molto digeribile,"
+    ],
+    "corpo": [
+      "si scioglie benissimo nell'acqua,", "ha un sapore davvero gradevole,", 
+      "la digeribilità è perfetta,", "mi aiuta tantissimo nel recupero post-workout,", 
+      "fa un po' di grumi nello shaker,", "i valori nutrizionali sono top,", 
+      "ti dà un bel boost di energia prima dell'allenamento,", "non mi fa impazzire la consistenza,", 
+      "è diventato il mio spuntino preferito,", "si abbina perfettamente al latte di mandorla,", 
+      "lo stomaco non ne risente minimamente,"
+    ],
+    "conclusione": [
+      "lo ricomprerò sicuramente.", "prezzo un po' altino ma vale la spesa.", 
+      "lo consiglio a chi fa sport.", "niente di eccezionale ma fa il suo dovere.", 
+      "continuerò a usarlo tutti i giorni.", "forse proverò un altro gusto la prossima volta.", 
+      "ottimo rapporto qualità-prezzo.", "spedizione velocissima come sempre.", 
+      "lo metto tra i preferiti.", "non credo lo acquisterò di nuovo."
+    ]
+  },
+  "cura del corpo": {
+    "incipit": [
+      "Crema eccezionale,", "Buona texture,", "Profumazione delicatissima,", "Ottima scoperta,", 
+      "Non mi ha convinto del tutto,", "Adoro questo prodotto,", "Una coccola per la pelle,", 
+      "Prodotto nella media,", "Davvero rinfrescante,", "Delicatissimo sulla pelle,"
+    ],
+    "corpo": [
+      "si assorbe in un attimo senza ungere,", "lascia la pelle morbidissima e idratata a lungo,", 
+      "non irrita assolutamente la pelle sensibile,", "si stende con estrema facilità,", 
+      "la fragranza svanisce un po' troppo in fretta,", "nutre in profondità anche nelle giornate più fredde,", 
+      "non lascia quella fastidiosa sensazione appiccicosa,", "ha visibilmente migliorato la grana della mia pelle,", 
+      "la confezione con dosatore è comodissima,", "ne basta pochissimo per avere l'effetto desiderato,"
+    ],
+    "conclusione": [
+      "mai più senza!", "il packaging è anche molto comodo.", 
+      "peccato per la confezione un po' piccola.", "ottimo rapporto qualità-prezzo.", 
+      "credo diventerà un punto fisso della mia routine.", "lo regalerò sicuramente alle mie amiche.", 
+      "fa esattamente quello che promette.", "potrei cercare un'alternativa più economica.", 
+      "super consigliato per l'uso quotidiano."
+    ]
+  },
+  "fitness": {
+    "incipit": [
+      "Attrezzo solido,", "Materiali di ottima qualità,", "Molto pratico,", "Acquisto azzeccato,", 
+      "Abbastanza resistente,", "Oltre le aspettative,", "Ideale per chi inizia,", 
+      "Strumento davvero professionale,", "Un po' ingombrante,", "Ottimo grip,", "Finiture perfette,"
+    ],
+    "corpo": [
+      "perfetto per allenarsi a casa,", "le finiture sono molto curate e resistenti,", 
+      "occupa pochissimo spazio una volta riposto,", "permette di fare esercizi in totale sicurezza,", 
+      "il manuale di istruzioni poteva essere più chiaro,", "sostiene bene il peso durante gli squat,", 
+      "è versatile e si adatta a vari tipi di workout,", "i cuscinetti sono morbidi e non fanno male,", 
+      "le cuciture sembrano rinforzate a dovere,", "si pulisce in un attimo dopo l'uso con un panno umido,"
+    ],
+    "conclusione": [
+      "consigliatissimo per l'home gym.", "montaggio super veloce.", 
+      "vale tutti i soldi spesi.", "spedizione e imballaggio perfetti.", 
+      "non posso più farne a meno.", "me lo aspettavo leggermente diverso ma va bene.", 
+      "lo sto usando tutti i giorni con ottimi risultati.", "da avere assolutamente se ci si allena in casa.",
+      "lo consiglio anche a chi è già a un livello avanzato."
+    ]
+  }
+}
