@@ -11,6 +11,7 @@ def simulate_reviews():
     Endpoint per il Requisito 5: Simulazione Recensioni.
     """
     category = request.args.get('category')
+    product_name = request.args.get('product', '')
     
     if not category:
         return jsonify({"error": "Il parametro 'category' è obbligatorio. Seleziona una categoria dal frontend."}), 400
@@ -20,10 +21,10 @@ def simulate_reviews():
     except ValueError:
         count = 3
 
-    reviews = generate_fake_reviews(category, count)
+    reviews = generate_fake_reviews(product_name, category, count)
     
     return jsonify(reviews)
 
 if __name__ == '__main__':
-    print("🚀 Backend API in esecuzione su http://127.0.0.1:5000")
-    app.run(debug=True, port=5000)
+    print("Backend API in esecuzione su http://127.0.0.1:3001")
+    app.run(host='0.0.0.0', port=3001, debug=True)
