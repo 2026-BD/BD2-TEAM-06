@@ -1,0 +1,5 @@
+Flask
+Faker
+flask-cors
+google-generativeai
+python-dotenv

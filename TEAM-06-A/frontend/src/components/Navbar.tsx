@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 
-const navItems = ['Overview', 'Upload', 'Support']
+const navItems = ['Reviews', 'Upload', 'Support']
 
 const mobileNavItems = [
   {
-    label: 'Overview',
+    label: 'Reviews',
     icon: (
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
         <rect x="3" y="4" width="18" height="16" rx="3" />
@@ -35,7 +35,12 @@ const mobileNavItems = [
   },
 ]
 
-export function Navbar() {
+type NavbarProps = {
+  currentRoute: string
+  onNavigate: (route: string) => void
+}
+
+export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   return (
@@ -57,9 +62,14 @@ export function Navbar() {
           <ul className="flex items-center gap-6">
             {navItems.map((item) => (
               <li key={item}>
-                <a href="#" className="text-sm text-black/65 transition-colors duration-300 hover:text-black">
+                <button
+                  onClick={() => onNavigate(item)}
+                  className={`text-sm transition-colors duration-300 ${
+                    currentRoute === item ? 'text-accent font-medium' : 'text-black/65 hover:text-black'
+                  }`}
+                >
                   {item}
-                </a>
+                </button>
               </li>
             ))}
           </ul>
@@ -123,13 +133,21 @@ export function Navbar() {
                 <ul className="mt-3 grid grid-cols-3 gap-2 border-t border-black/10 pt-3">
                   {mobileNavItems.map((item) => (
                     <li key={item.label}>
-                      <a
-                        href="#"
-                        className="flex flex-col items-center justify-center rounded-2xl px-2 py-2 text-black/75 transition-colors duration-300 active:bg-black/5"
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onNavigate(item.label);
+                          setMobileMenuOpen(false); // Chiude il menu dopo il click
+                        }}
+                        className={`flex w-full flex-col items-center justify-center rounded-2xl px-2 py-2 transition-colors duration-300 active:bg-black/5 ${
+                          currentRoute === item.label ? 'text-black font-semibold' : 'text-black/75'
+                        }`}
                       >
                         <span>{item.icon}</span>
-                        <span className="mt-1 text-[11px] font-medium tracking-tight">{item.label}</span>
-                      </a>
+                        <span className="mt-1 text-[11px] font-medium tracking-tight">
+                          {item.label}
+                        </span>
+                      </button>
                     </li>
                   ))}
                 </ul>

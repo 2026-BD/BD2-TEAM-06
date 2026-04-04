@@ -1,0 +1,147 @@
+{
+  "nutrizione": {
+    "positive": {
+      "incipit": [
+        "Ottimo integratore,", "Adoro questo {prodotto},", "Qualità eccellente,", 
+        "Sorprendente,", "Una vera garanzia,", "Davvero eccezionale,", 
+        "Il miglior {prodotto} in circolazione,", "Non delude mai,"
+      ],
+      "corpo": [
+        "si scioglie benissimo nell'acqua,", "i valori nutrizionali sono top,", 
+        "ha un sapore davvero gradevole,", "lo stomaco non ne risente minimamente,", 
+        "fornisce l'energia giusta per l'allenamento,", "la consistenza è perfetta,", 
+        "è diventato il mio spuntino pre-workout preferito,"
+      ],
+      "conclusione": [
+        "lo ricomprerò sicuramente.", "consigliatissimo per chi si allena.", 
+        "mai più senza.", "il prezzo li vale tutti.", "spedizione sempre veloce.",
+        "lo consiglio a tutti i miei amici di palestra."
+      ]
+    },
+    "neutral": {
+      "incipit": [
+        "Senza infamia e senza lode,", "Il {prodotto} è ok,", "Nella media,", 
+        "Prodotto passabile,", "C'è decisamente di meglio,", "Un acquisto ni,"
+      ],
+      "corpo": [
+        "fa il suo dovere ma il sapore non è il massimo,", "si scioglie ma fa qualche grumo fastidioso,", 
+        "i valori sono buoni ma costa un po' troppo,", "il sapore alla lunga stanca,", 
+        "digeribilità non eccezionale ma tollerabile,"
+      ],
+      "conclusione": [
+        "niente di eccezionale.", "va bene per il prezzo che ha.", "forse proverò un altro gusto.", 
+        "lo finirò ma non lo ricompro.", "ok solo per le emergenze."
+      ]
+    },
+    "negative": {
+      "incipit": [
+        "Pessimo {prodotto},", "Soldi buttati,", "Sconsiglio questo acquisto,", 
+        "Completamente inutile,", "Delusione assoluta,", "Mai più,"
+      ],
+      "corpo": [
+        "ha un sapore imbevibile,", "mi ha causato problemi di digestione evidenti,", 
+        "non si scioglie per niente e rimane tutto sul fondo dello shaker,", 
+        "i valori nutrizionali dichiarati mi sembrano ingannevoli,", "lascia un pessimo retrogusto chimico,"
+      ],
+      "conclusione": [
+        "ho dovuto buttarlo.", "assolutamente sconsigliato.", "peggior integratore mai provato.", 
+        "pessimo servizio clienti.", "non compratelo per nessun motivo."
+      ]
+    }
+  },
+  "cura del corpo": {
+    "positive": {
+      "incipit": [
+        "Crema eccezionale,", "Questo {prodotto} è una coccola,", "Ottima scoperta,", 
+        "Adoro la texture,", "Prodotto miracoloso,", "Un must have della mia routine,"
+      ],
+      "corpo": [
+        "si assorbe in un attimo senza ungere,", "lascia la pelle morbidissima e idratata a lungo,", 
+        "ha un profumo delicatissimo,", "dopo poche settimane vedo già i risultati sulla pelle,", 
+        "ne basta una piccolissima quantità per coprire zone ampie,"
+      ],
+      "conclusione": [
+        "mai più senza!", "diventerà un punto fisso della mia skincare.", 
+        "ottimo rapporto qualità-prezzo.", "super consigliato.", "la confezione è anche elegante."
+      ]
+    },
+    "neutral": {
+      "incipit": [
+        "Prodotto nella media,", "Il {prodotto} non è male,", "Buona texture ma,", 
+        "Senza lode,", "Carino ma nulla di speciale,"
+      ],
+      "corpo": [
+        "la profumazione svanisce subito,", "idrata ma l'effetto dura davvero poco,", 
+        "la confezione è scomoda da usare e si spreca prodotto,", "impiega un po' troppo ad assorbirsi,", 
+        "il profumo è un po' forte per i miei gusti,"
+      ],
+      "conclusione": [
+        "non credo lo ricomprerò.", "fa il suo dovere ma in farmacia c'è di meglio.", 
+        "va bene per un uso occasionale.", "non lo inserirei nella routine fissa.", "ok se lo trovate in forte sconto."
+      ]
+    },
+    "negative": {
+      "incipit": [
+        "Delusione totale,", "Non mi è piaciuto per niente questo {prodotto},", "Pessima esperienza,", 
+        "Una vera truffa,", "Bocciato su tutti i fronti,"
+      ],
+      "corpo": [
+        "mi ha irritato la pelle quasi subito,", "unge tantissimo e non si assorbe mai,", 
+        "ha un odore chimico davvero fastidioso che fa venire il mal di testa,", 
+        "mi ha causato degli sfoghi cutanei,", "la consistenza è collosa e sgradevole al tatto,"
+      ],
+      "conclusione": [
+        "pessimo acquisto.", "lo sconsiglio caldamente a chi ha la pelle sensibile.", 
+        "finito direttamente nel cestino.", "una completa perdita di soldi.", "da evitare assolutamente."
+      ]
+    }
+  },
+  "fitness": {
+    "positive": {
+      "incipit": [
+        "Attrezzo super solido,", "Questo {prodotto} è fantastico,", "Acquisto azzeccato,", 
+        "Davvero professionale,", "Qualità costruttiva al top,", "Sorpreso dalla robustezza,"
+      ],
+      "corpo": [
+        "le finiture sono molto curate e resistenti,", "occupa pochissimo spazio una volta riposto,", 
+        "permette di allenarsi in totale sicurezza,", "il grip è perfetto anche quando si suda parecchio,", 
+        "è molto stabile e non rovina assolutamente il pavimento,"
+      ],
+      "conclusione": [
+        "consigliatissimo per l'home gym.", "vale ogni singolo centesimo speso.", 
+        "montaggio super veloce.", "meglio di quelli che uso nella mia palestra.", "assolutamente perfetto in tutto."
+      ]
+    },
+    "neutral": {
+      "incipit": [
+        "Abbastanza resistente,", "Il {prodotto} fa il suo lavoro,", "Ideale per chi inizia,", 
+        "Prodotto entry-level,", "Fa il suo dovere ma bisogna accontentarsi,"
+      ],
+      "corpo": [
+        "ma le istruzioni di montaggio sono poco chiare,", "i materiali sembrano un po' leggeri,", 
+        "è leggermente instabile se caricato con troppo peso,", "cigola un pochino durante gli esercizi più intensi,", 
+        "le plastiche sono visibilmente economiche,"
+      ],
+      "conclusione": [
+        "ok per principianti e basta.", "mi aspettavo qualcosina in più dai materiali.", 
+        "rapporto qualità-prezzo accettabile.", "può andare bene se non ci si allena in modo professionale.", 
+        "da valutare bene prima dell'acquisto."
+      ]
+    },
+    "negative": {
+      "incipit": [
+        "Strumento davvero scadente,", "Questo {prodotto} è pericoloso,", "Una cinesata inutile,", 
+        "Pessima fattura,", "Attrezzo totalmente instabile,"
+      ],
+      "corpo": [
+        "i materiali sono di pessima qualità e si flettono,", "è arrivato già graffiato e mancavano delle viti,", 
+        "non sostiene bene il peso e traballa in modo preoccupante,", "le giunture si allentano dopo soli due utilizzi,", 
+        "puzza di gomma chimica in modo insopportabile e non va via,"
+      ],
+      "conclusione": [
+        "ho chiesto subito il reso ad Amazon.", "state alla larga da questo marchio.", 
+        "impossibile allenarsi seriamente.", "rischiate solo di farvi molto male.", "peggior acquisto mai fatto per la mia palestra."
+      ]
+    }
+  }
+}
