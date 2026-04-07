@@ -37,8 +37,8 @@ backend/.ruff_cache/
 # ---- Upload temp files ----
 backend/uploads/tmp/*
 !backend/uploads/tmp/.gitkeep
-backend/uploads/clean/*
-!backend/uploads/clean/.gitkeep
+backend/uploads/cleaned/*
+!backend/uploads/cleaned/.gitkeep
 backend/logs/*
 !backend/logs/.gitkeep
 datasets/
