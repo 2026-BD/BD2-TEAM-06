@@ -1,9 +1,13 @@
-from flask import Flask, request, jsonify
+import logging
+
+from flask import Flask, jsonify, request
 from flask_cors import CORS
 from review_simulator import generate_fake_reviews
+from upload_service import extract_upload_payload, save_upload
 
 app = Flask(__name__)
 CORS(app)
+logger = logging.getLogger(__name__)
 
 @app.route('/api/simulate-reviews', methods=['GET'])
 def simulate_reviews():
@@ -25,6 +29,55 @@ def simulate_reviews():
     
     return jsonify(reviews)
 
+
+def _upload_response(forced_extension: str | None):
+    if request.method == 'OPTIONS':
+        return ('', 204)
+
+    payload, status_code, error = extract_upload_payload(request, forced_extension)
+    if error:
+        return jsonify({"error": error}), status_code
+
+    try:
+        file_name = save_upload(payload["bytes"], payload["extension"])
+    except OSError:
+        logger.exception("Failed to store uploaded file")
+        return jsonify({"error": "Unable to store uploaded file"}), 500
+
+    logger.info(
+        "Upload completed: ext=%s size=%s path=%s",
+        payload["extension"],
+        len(payload["bytes"]),
+        "backend/uploads/tmp",
+    )
+    return jsonify(
+        {
+            "message": "File uploaded successfully",
+            "fileName": file_name,
+            "savedTo": "backend/uploads/tmp",
+        }
+    )
+
+
+@app.route('/upload/csv', methods=['POST', 'OPTIONS'])
+def upload_csv():
+    """Preferred CSV upload endpoint."""
+    return _upload_response('csv')
+
+
+@app.route('/upload/xml', methods=['POST', 'OPTIONS'])
+def upload_xml():
+    """Preferred XML upload endpoint."""
+    return _upload_response('xml')
+
+
+@app.route('/upload', methods=['POST', 'OPTIONS'])
+def upload_legacy():
+    """Legacy endpoint kept for backward compatibility with ext query param."""
+    forced_ext = request.args.get('ext', '').lower().strip() or None
+    return _upload_response(forced_ext)
+
 if __name__ == '__main__':
+    logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s - %(message)s')
     print("Backend API in esecuzione su http://127.0.0.1:3001")
     app.run(host='0.0.0.0', port=3001, debug=True)

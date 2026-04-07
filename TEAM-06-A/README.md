@@ -19,7 +19,7 @@ Applicazione full-stack (React + Python/Flask) progettata per l'acquisizione di 
 TEAM-06-A/
 	backend/
 		app.py
-		server.py
+		upload_service.py
 		review_simulator.py
 		uploads/
 			tmp/
@@ -43,13 +43,13 @@ venv\Scripts\activate # su Windows
 
 pip install -r requirements.txt
 
-python app.py.  // python server.py
+python app.py
 ```
 
 Output atteso:
 
 ```text
-Upload server listening on http://localhost:3001 // Backend API in esecuzione su http://127.0.0.1:3001
+Backend API in esecuzione su http://127.0.0.1:3001
 ```
 
 ### 2) Avvia il frontend (porta 5173)
@@ -67,8 +67,13 @@ Apri il browser su `http://localhost:5173`.
 ### 1. Upload Feed (Infrastruttura Dati)
 * L'utente seleziona o trascina un file nel componente upload.
 * Il frontend accetta un solo file alla volta e valida l'estensione (`.csv` o `.xml`).
-* Invio tramite `POST` all'endpoint `http://localhost:3001/upload`.
-* Il backend valida l'estensione, rinomina il file con un timestamp in millisecondi (es. `1743412345678.csv`) e lo salva in `backend/uploads/tmp`. In caso di collisione di millisecondi, viene aggiunto un suffisso progressivo.
+* Endpoint consigliati:
+	* `POST http://localhost:3001/upload/csv`
+	* `POST http://localhost:3001/upload/xml`
+* Endpoint legacy mantenuto per compatibilita':
+	* `POST http://localhost:3001/upload?ext=csv`
+	* `POST http://localhost:3001/upload?ext=xml`
+* Il backend valida estensione, content type e dimensione massima (5 MB), rinomina il file con un timestamp in millisecondi (es. `1743412345678.csv`) e lo salva in `backend/uploads/tmp`. In caso di collisione di millisecondi, viene aggiunto un suffisso progressivo.
 * Feedback visivo nel frontend tramite Toast Notification.
 
 ### 2. Simulazione Recensioni (Requisito 5)
@@ -82,6 +87,8 @@ Apri il browser su `http://localhost:5173`.
 ## Vincoli implementati
 
 - Formati supportati: solo CSV e XML
+- Content-Type validato per tipo file
+- Dimensione massima upload: 5 MB
 - Quantita file: uno alla volta
 - Salvataggio: `backend/uploads/tmp`
 - Rinomina: timestamp al momento dell'upload

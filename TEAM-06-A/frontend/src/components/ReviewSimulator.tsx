@@ -21,7 +21,7 @@ export function ReviewSimulator() {
 
     setIsLoading(true)
     try {
-      const url = `http://192.168.1.15:3001/api/simulate-reviews?product=${encodeURIComponent(productName)}&category=${encodeURIComponent(category)}&count=4`
+      const url = `http://127.0.0.1:3001/api/simulate-reviews?product=${encodeURIComponent(productName)}&category=${encodeURIComponent(category)}&count=4`
       const response = await fetch(url)
       
       if (!response.ok) {
