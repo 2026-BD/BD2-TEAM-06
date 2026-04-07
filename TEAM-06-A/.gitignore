@@ -11,7 +11,7 @@ Thumbs.db
 *.sw?
 
 # ---- Logs ----
-logs/
+#logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -37,6 +37,11 @@ backend/.ruff_cache/
 # ---- Upload temp files ----
 backend/uploads/tmp/*
 !backend/uploads/tmp/.gitkeep
+backend/uploads/clean/*
+!backend/uploads/clean/.gitkeep
+backend/logs/*
+!backend/logs/.gitkeep
+datasets/
 
 # ---- Frontend (Vite/React) ----
 frontend/node_modules/

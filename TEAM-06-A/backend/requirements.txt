@@ -3,3 +3,4 @@ Faker
 flask-cors
 google-generativeai
 python-dotenv
+pydantic>=2.7,<3

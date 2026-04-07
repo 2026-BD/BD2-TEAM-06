@@ -1,7 +1,9 @@
 import logging
+from pathlib import Path
 
 from flask import Flask, jsonify, request
 from flask_cors import CORS
+from data_cleaner import normalize_feed_file
 from review_simulator import generate_fake_reviews
 from upload_service import extract_upload_payload, save_upload
 
@@ -44,6 +46,17 @@ def _upload_response(forced_extension: str | None):
         logger.exception("Failed to store uploaded file")
         return jsonify({"error": "Unable to store uploaded file"}), 500
 
+    normalization_result = None
+    try:
+        saved_path = Path(__file__).resolve().parent / "uploads" / "tmp" / file_name
+        normalization_result = normalize_feed_file(saved_path)
+    except Exception:
+        logger.exception("Normalization step failed for file=%s", file_name)
+        normalization_result = {
+            "status": "failed",
+            "message": "Normalization failed. Check backend logs for details.",
+        }
+
     logger.info(
         "Upload completed: ext=%s size=%s path=%s",
         payload["extension"],
@@ -55,6 +68,7 @@ def _upload_response(forced_extension: str | None):
             "message": "File uploaded successfully",
             "fileName": file_name,
             "savedTo": "backend/uploads/tmp",
+            "normalization": normalization_result,
         }
     )
 

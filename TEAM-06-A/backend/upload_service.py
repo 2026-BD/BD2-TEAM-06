@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import os
 import time
 from pathlib import Path
 from typing import Any
 
 ALLOWED_EXTENSIONS = {"csv", "xml"}
-MAX_UPLOAD_SIZE_BYTES = 5 * 1024 * 1024
+MAX_UPLOAD_SIZE_BYTES = int(os.getenv("MAX_UPLOAD_SIZE_BYTES", str(100 * 1024 * 1024)))
 UPLOAD_DIR = Path(__file__).resolve().parent / "uploads" / "tmp"
 
 ALLOWED_MIME_TYPES = {
@@ -40,7 +41,8 @@ def _validate_file_bytes(file_bytes: bytes) -> str | None:
         return "Request body is empty"
 
     if len(file_bytes) > MAX_UPLOAD_SIZE_BYTES:
-        return "File too large. Max size is 5 MB"
+        max_size_mb = MAX_UPLOAD_SIZE_BYTES / (1024 * 1024)
+        return f"File too large. Max size is {max_size_mb:.0f} MB"
 
     return None
 

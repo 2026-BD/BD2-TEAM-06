@@ -73,7 +73,15 @@ Apri il browser su `http://localhost:5173`.
 * Endpoint legacy mantenuto per compatibilita':
 	* `POST http://localhost:3001/upload?ext=csv`
 	* `POST http://localhost:3001/upload?ext=xml`
-* Il backend valida estensione, content type e dimensione massima (5 MB), rinomina il file con un timestamp in millisecondi (es. `1743412345678.csv`) e lo salva in `backend/uploads/tmp`. In caso di collisione di millisecondi, viene aggiunto un suffisso progressivo.
+* Il backend valida estensione e content type, e applica un limite di dimensione configurabile tramite `MAX_UPLOAD_SIZE_BYTES` (default 100 MB). Il file viene rinominato con un timestamp in millisecondi (es. `1743412345678.csv`) e salvato in `backend/uploads/tmp`. In caso di collisione di millisecondi, viene aggiunto un suffisso progressivo.
+* Dopo il salvataggio viene avviata la normalizzazione del feed (`backend/data_cleaner.py`):
+	* validazione campi obbligatori (`productId`, `productName`) con scarto automatico dei record non validi;
+	* pulizia `productDescription` (rimozione HTML, decodifica entita, trim);
+	* conversione `price` in `float` (es. `€ 15,99` -> `15.99`);
+	* fallback dei campi non critici (`brand`, `categoryName`) a `N/A` se mancanti/null;
+	* validazione URL di `deepLink` e `productImage`.
+* I record puliti vengono salvati in `backend/uploads/clean/*.json`.
+* I record scartati vengono loggati in `backend/logs/normalization.log` con identificativo e motivo, senza interrompere l'elaborazione del feed.
 * Feedback visivo nel frontend tramite Toast Notification.
 
 ### 2. Simulazione Recensioni (Requisito 5)
@@ -98,6 +106,24 @@ Apri il browser su `http://localhost:5173`.
 1. Avvia backend e frontend.
 2. **Test Upload:** Vai nella vista "Upload", carica un file `.csv` e verifica che compaia nella cartella `uploads/tmp` del backend rinominato con il timestamp.
 3. **Test Recensioni:** Naviga nella vista "Reviews", inserisci "Tappetino Yoga", seleziona "Fitness" e clicca "Genera". Verifica l'output JSON renderizzato a schermo.
+
+## Esecuzione script normalizzazione
+
+Da cartella `backend`:
+
+```bash
+python data_cleaner.py uploads/test-input.csv
+```
+
+Output atteso: JSON con `totalRecords`, `cleanedRecords`, `droppedRecords`, percorso output e file di log.
+
+## Test automatici backend
+
+Da cartella `backend`:
+
+```bash
+python -m unittest discover -s tests
+```
 
 ## Comandi utili frontend
 

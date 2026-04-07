@@ -82,7 +82,7 @@ export function FileUploadCard({ files, onFilesSelected }: FileUploadCardProps) 
           Drop files here
         </h2>
         <p className="mt-2 max-w-md text-sm text-black/55 sm:text-base">
-          Drag and drop one .csv or .xml file, or select it from your device. The file is uploaded immediately. (Max size: 5 MB)
+          Drag and drop one .csv or .xml file, or select it from your device. The file is uploaded immediately. (Max size: 100 MB)
         </p>
 
         <div className="mt-6">
