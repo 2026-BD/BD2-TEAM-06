@@ -11,6 +11,7 @@ export function FileUploadCard({ files, onFilesSelected }: FileUploadCardProps) 
   const [isDragging, setIsDragging] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const maxUploadSizeBytes = 100 * 1024 * 1024
 
   const updateFiles = useCallback(
     (fileList: FileList | null) => {
@@ -26,6 +27,12 @@ export function FileUploadCard({ files, onFilesSelected }: FileUploadCardProps) 
 
       if (!nextFile) {
         setErrorMessage('Only .csv and .xml files are supported.')
+        onFilesSelected([])
+        return
+      }
+
+      if (nextFile.size > maxUploadSizeBytes) {
+        setErrorMessage('File too large. Max size is 100 MB.')
         onFilesSelected([])
         return
       }
