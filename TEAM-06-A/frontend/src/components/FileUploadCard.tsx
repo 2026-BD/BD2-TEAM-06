@@ -11,6 +11,7 @@ export function FileUploadCard({ files, onFilesSelected }: FileUploadCardProps) 
   const [isDragging, setIsDragging] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const maxUploadSizeBytes = 100 * 1024 * 1024
 
   const updateFiles = useCallback(
     (fileList: FileList | null) => {
@@ -26,6 +27,12 @@ export function FileUploadCard({ files, onFilesSelected }: FileUploadCardProps) 
 
       if (!nextFile) {
         setErrorMessage('Only .csv and .xml files are supported.')
+        onFilesSelected([])
+        return
+      }
+
+      if (nextFile.size > maxUploadSizeBytes) {
+        setErrorMessage('File too large. Max size is 100 MB.')
         onFilesSelected([])
         return
       }
@@ -82,7 +89,7 @@ export function FileUploadCard({ files, onFilesSelected }: FileUploadCardProps) 
           Drop files here
         </h2>
         <p className="mt-2 max-w-md text-sm text-black/55 sm:text-base">
-          Drag and drop one .csv or .xml file, or select it from your device. The file is uploaded immediately. (Max size: 5 MB)
+          Drag and drop one .csv or .xml file, or select it from your device. The file is uploaded immediately. (Max size: 100 MB)
         </p>
 
         <div className="mt-6">
