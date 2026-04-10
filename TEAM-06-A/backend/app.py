@@ -1,11 +1,15 @@
 import logging
 from pathlib import Path
-
+import os
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 from data_cleaner import normalize_feed_file
 from review_simulator import generate_fake_reviews
 from upload_service import extract_upload_payload, save_upload
+import google.generativeai as genai
+from dotenv import load_dotenv
+
+load_dotenv()
 
 app = Flask(__name__)
 CORS(app)
@@ -95,6 +99,33 @@ def upload_legacy():
     """Legacy endpoint kept for backward compatibility with ext query param."""
     forced_ext = request.args.get('ext', '').lower().strip() or None
     return _upload_response(forced_ext)
+
+@app.route('/api/summarize-reviews', methods=['POST'])
+def summarize_reviews():
+    try:
+        data = request.json
+        reviews = data.get('reviews', [])
+
+        if not reviews:
+            return jsonify({"error": "Nessuna recensione da riassumere."}), 400
+
+        reviews_text = "\n".join([f"- Voto {r['rating']}/5: {r['text']}" for r in reviews])
+
+        prompt = f"Sei un copywriter esperto. Crea un riassunto discorsivo, commerciale e accattivante (massimo 2 frasi) basato ESCLUSIVAMENTE su queste recensioni degli utenti: {reviews_text}"
+
+        api_key = os.environ.get("GEMINI_API_KEY")
+        if not api_key:
+            return jsonify({"error": "Chiave API Gemini mancante nel file .env"}), 500
+
+        genai.configure(api_key=api_key)
+        model = genai.GenerativeModel('gemini-2.5-flash')
+        response = model.generate_content(prompt)
+
+        return jsonify({"summary": response.text}), 200
+
+    except Exception as e:
+        print(f"Errore Gemini: {str(e)}")
+        return jsonify({"error": "Errore durante la generazione della sintesi."}), 500
 
 if __name__ == '__main__':
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s - %(message)s')
