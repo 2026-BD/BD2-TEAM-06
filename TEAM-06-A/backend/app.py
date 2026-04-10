@@ -1,15 +1,25 @@
 import logging
 from pathlib import Path
 
+from config import load_backend_env
+from config import get_env_bool, get_env_int, get_env_value
+
+load_backend_env()
+
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 from data_cleaner import normalize_feed_file
+from db.mongo import initialize_database
 from review_simulator import generate_fake_reviews
 from upload_service import extract_upload_payload, save_upload
 
 app = Flask(__name__)
 CORS(app)
 logger = logging.getLogger(__name__)
+FLASK_HOST = get_env_value("FLASK_HOST", "0.0.0.0")
+FLASK_PORT = get_env_int("FLASK_PORT", 3001)
+FLASK_DEBUG = get_env_bool("FLASK_DEBUG", True)
+LOG_LEVEL = get_env_value("LOG_LEVEL", "INFO").upper()
 
 @app.route('/api/simulate-reviews', methods=['GET'])
 def simulate_reviews():
@@ -97,6 +107,7 @@ def upload_legacy():
     return _upload_response(forced_ext)
 
 if __name__ == '__main__':
-    logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s - %(message)s')
-    print("Backend API in esecuzione su http://127.0.0.1:3001")
-    app.run(host='0.0.0.0', port=3001, debug=True)
+    logging.basicConfig(level=getattr(logging, LOG_LEVEL, logging.INFO), format='%(asctime)s %(levelname)s %(name)s - %(message)s')
+    initialize_database()
+    print(f"Backend API in esecuzione su http://{FLASK_HOST}:{FLASK_PORT}")
+    app.run(host=FLASK_HOST, port=FLASK_PORT, debug=FLASK_DEBUG)

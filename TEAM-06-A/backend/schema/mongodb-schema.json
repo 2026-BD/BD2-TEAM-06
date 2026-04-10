@@ -1,0 +1,45 @@
+{
+  "internal_id": "UUID",   
+  "status": "CLEANED",
+  "raw_data": {   
+      
+  },
+  "processed_data": {
+    "productId": "...",           
+    "productName": "...",         
+    "productDescription": "...",  
+    "price": 0.0,                 
+    "deepLink": "...",            
+    "productImage": "...",        
+    "brand": "...",               
+    "categoryName": "..."         
+  },
+  "ai_generated_content": {
+    "title": "...",               
+    "short_description": "...",   
+    "full_text": "...",           
+    "reviews_summary": "...",     
+    "images": [  
+      {"url": "...", "type": "generated", "description": "..."}
+    ],
+    "seo": {
+      "meta_description": "...", 
+      "meta_keywords": "..."      
+    }
+  },
+  "pipeline_metadata": {
+    "content_hash": "...",    
+    "source_feed": "...",     
+    "ingestion_date": "...",  
+    "steps_completed": ["INGESTION", "CLEANING", "AI_GENERATION"],
+    "steps_log": [            
+       {"step": "CLEANING", "timestamp": "...", "status": "success"},
+       {"step": "AI_GENERATION", "timestamp": "...", "status": "success"}
+    ],
+    "wp_sync": {
+      "synced": false,
+      "last_attempt": null,
+      "wp_post_id": null
+    }
+  }
+}

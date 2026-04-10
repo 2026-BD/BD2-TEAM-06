@@ -4,3 +4,4 @@ flask-cors
 google-generativeai
 python-dotenv
 pydantic>=2.7,<3
+pymongo>=4.8,<5

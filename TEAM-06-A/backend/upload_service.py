@@ -5,8 +5,12 @@ import time
 from pathlib import Path
 from typing import Any
 
+from config import get_env_int, load_backend_env
+
+load_backend_env()
+
 ALLOWED_EXTENSIONS = {"csv", "xml"}
-MAX_UPLOAD_SIZE_BYTES = int(os.getenv("MAX_UPLOAD_SIZE_BYTES", str(100 * 1024 * 1024)))
+MAX_UPLOAD_SIZE_BYTES = get_env_int("MAX_UPLOAD_SIZE_BYTES", 100 * 1024 * 1024)
 UPLOAD_DIR = Path(__file__).resolve().parent / "uploads" / "tmp"
 
 ALLOWED_MIME_TYPES = {
