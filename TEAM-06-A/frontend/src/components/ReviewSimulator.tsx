@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { PrimaryButton } from './PrimaryButton'
 
@@ -15,11 +15,20 @@ export function ReviewSimulator() {
   const [category, setCategory] = useState(CATEGORIES[0])
   const [reviews, setReviews] = useState<Review[]>([])
   const [isLoading, setIsLoading] = useState(false)
+  const [summary, setSummary] = useState<string | null>(null)
+  const [isSummarizing, setIsSummarizing] = useState(false)
+  const [apiError, setApiError] = useState<string | null>(null)
+  const [aiError, setAiError] = useState<string | null>(null)
+  const aiSectionRef = useRef<HTMLDivElement>(null)
 
   const handleGenerate = async () => {
     if (!productName.trim()) return
 
     setIsLoading(true)
+    setSummary(null) 
+    setApiError(null) // Resetta eventuali errori precedenti
+    setAiError(null)
+
     try {
       const url = `http://127.0.0.1:3001/api/simulate-reviews?product=${encodeURIComponent(productName)}&category=${encodeURIComponent(category)}&count=4`
       const response = await fetch(url)
@@ -33,9 +42,42 @@ export function ReviewSimulator() {
 
     } catch (error) {
       console.error("Errore durante la generazione:", error)
-      alert("Errore di connessione al backend. Assicurati che app.py sia in esecuzione sulla porta 3001.")
+      setApiError("Impossibile connettersi al server.")
     } finally {
       setIsLoading(false)
+    }
+  }
+
+  const handleSummarize = async () => {
+    if (reviews.length === 0) return
+    
+    setIsSummarizing(true)
+    setSummary(null)
+    setAiError(null) // Resetta eventuali errori precedenti
+
+    setTimeout(() => {
+      aiSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 100)
+
+    try {
+      const response = await fetch('http://127.0.0.1:3001/api/summarize-reviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reviews })
+      })
+
+      const data = await response.json()
+      
+      if (response.ok) {
+        setSummary(data.summary)
+      } else {
+        setAiError(data.error || "Errore sconosciuto da Gemini.")
+      }
+    } catch (error) {
+      console.error("Errore di rete:", error)
+      setAiError("Impossibile connettersi al server per la sintesi AI.")
+    } finally {
+      setIsSummarizing(false)
     }
   }
 
@@ -45,7 +87,6 @@ export function ReviewSimulator() {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20 }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      // OTTIMIZZAZIONE 1: Padding ridotto su mobile (p-5), più ampio su tablet (sm:p-8)
       className="w-full max-w-3xl rounded-[24px] sm:rounded-[30px] border border-black/10 bg-white/70 p-5 shadow-[0_25px_55px_rgba(15,15,15,0.08)] backdrop-blur-2xl sm:p-8"
     >
       <div className="mb-6 sm:mb-8 text-center">
@@ -70,10 +111,9 @@ export function ReviewSimulator() {
           />
         </div>
 
-        {/* Selezione Categoria (Stile Pillole con Scroll Orizzontale su Mobile) */}
+        {/* Selezione Categoria */}
         <div className="w-full overflow-hidden">
           <label className="mb-1.5 sm:mb-2 block text-xs sm:text-sm font-medium text-black/80">Categoria</label>
-          {/* OTTIMIZZAZIONE 2: Flex nowrap con overflow-x-auto permette lo swipe orizzontale su mobile! */}
           <div className="flex flex-nowrap sm:flex-wrap gap-2 overflow-x-auto pb-2 sm:pb-0 scrollbar-hide -mx-1 px-1">
             {CATEGORIES.map((cat) => (
               <button
@@ -91,6 +131,21 @@ export function ReviewSimulator() {
           </div>
         </div>
 
+        <AnimatePresence>
+          {apiError && (
+            <motion.div 
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="overflow-hidden"
+            >
+              <div className="p-3 mt-2 bg-red-50/80 border border-red-100 rounded-xl text-xs sm:text-sm text-red-600 text-center flex items-center justify-center gap-2">
+                <span>⚠️</span> {apiError}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* Bottone Genera */}
         <div className="pt-2 text-center">
           <PrimaryButton className="w-full sm:w-auto" onClick={handleGenerate} disabled={isLoading || !productName.trim()}>
@@ -99,7 +154,7 @@ export function ReviewSimulator() {
         </div>
       </div>
 
-      {/* Risultati */}
+      {/* Risultati e Sintesi AI */}
       <AnimatePresence>
         {reviews.length > 0 && (
           <motion.div
@@ -108,7 +163,8 @@ export function ReviewSimulator() {
             className="mt-6 sm:mt-8 space-y-4 overflow-hidden border-t border-black/10 pt-6 sm:pt-8"
           >
             <h3 className="text-xs sm:text-sm font-semibold text-black/80">Output Pipeline:</h3>
-            {/* OTTIMIZZAZIONE 3: 1 colonna su mobile, 2 colonne da tablet in su (sm:grid-cols-2) */}
+            
+            {/* Griglia Recensioni */}
             <div className="grid gap-3 sm:grid-cols-2">
               {reviews.map((review, i) => (
                 <motion.div
@@ -132,6 +188,53 @@ export function ReviewSimulator() {
                 </motion.div>
               ))}
             </div>
+
+            {/* SEZIONE GEMINI AI */}
+            <div ref={aiSectionRef} className="mt-8 pt-6 border-t border-black/5">
+              <div className="text-center">
+                <button
+                  onClick={handleSummarize}
+                  disabled={isSummarizing}
+                  className="w-full sm:w-auto bg-gray-900 hover:bg-gray-800 text-white font-medium py-3 px-6 rounded-xl shadow-md transition-all disabled:opacity-50 inline-flex items-center justify-center gap-2 mx-auto text-sm"
+                >
+                  {isSummarizing ? "✨ Elaborazione AI in corso..." : "✨ Genera Sintesi con AI"}
+                </button>
+              </div>
+
+              {/* 🌟 MESSAGGIO DI ERRORE AI */}
+              <AnimatePresence>
+                {aiError && (
+                  <motion.div 
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    className="mt-4 max-w-3xl mx-auto p-4 bg-red-50/80 border border-red-100 rounded-xl text-sm text-red-600 text-center flex items-center justify-center gap-2 shadow-sm"
+                  >
+                    <span>⚠️</span> {aiError}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <AnimatePresence>
+                {summary && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="mt-8 max-w-3xl mx-auto bg-gradient-to-r from-blue-50 to-purple-50 p-6 rounded-2xl border border-blue-100/50 shadow-sm text-center"
+                  >
+                    <div className="flex items-center justify-center space-x-2 mb-4">
+                      <span className="text-xs font-bold uppercase tracking-wider text-purple-600 bg-purple-100 px-3 py-1.5 rounded-full">
+                        ✨ AI Summary
+                      </span>
+                    </div>
+                    <p className="text-lg text-gray-700 italic leading-relaxed whitespace-pre-wrap">
+                      "{summary}"
+                    </p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
           </motion.div>
         )}
       </AnimatePresence>
