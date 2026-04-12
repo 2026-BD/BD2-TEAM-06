@@ -1,0 +1,205 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import uuid
+from datetime import datetime
+from typing import Any
+
+from pymongo.collection import Collection
+
+from db.mongo import get_database
+
+LOGGER = logging.getLogger(__name__)
+
+
+class DocumentModel:
+    """MongoDB document model for feed product ingestion and processing."""
+
+    COLLECTION_NAME = "feedProdotti"
+    STATUS_INGESTED = "INGESTED"
+    STATUS_CLEANED = "CLEANED"
+    STEP_INGESTION = "INGESTION"
+    STEP_CLEANING = "CLEANING"
+    STATUS_DROPPED = "DROPPED"
+    RAW_ID_CANDIDATES = (
+        "productId",
+        "aw_product_id",
+        "id",
+        "pId",
+        "merchant_product_id",
+        "mpn",
+        "ean",
+    )
+
+    def __init__(
+        self,
+        raw_data: Any,
+        source_file: str,
+        internal_id: str | None = None,
+    ):
+        self.internal_id = internal_id or str(uuid.uuid4())
+        self.raw_data = raw_data
+        self.source_file = source_file
+        self.ingestion_time = datetime.utcnow()
+
+    def _compute_content_hash(self) -> str:
+        """Compute SHA256 hash of raw data for deduplication."""
+        data_str = json.dumps(self.raw_data, sort_keys=True, default=str)
+        return hashlib.sha256(data_str.encode()).hexdigest()
+
+    def to_dict(self) -> dict[str, Any]:
+        """Convert to MongoDB document."""
+        now = datetime.utcnow()
+        return {
+            "internal_id": self.internal_id,
+            "status": self.STATUS_INGESTED,
+            "raw_data": self.raw_data,
+            "processed_data": None,
+            "ai_generated_content": None,
+            "pipeline_metadata": {
+                "content_hash": self._compute_content_hash(),
+                "source_feed": self.source_file,
+                "ingestion_date": self.ingestion_time,
+                "steps_completed": [self.STEP_INGESTION],
+                "steps_log": [
+                    {
+                        "step": self.STEP_INGESTION,
+                        "timestamp": now,
+                        "status": "success",
+                    }
+                ],
+                "wp_sync": {
+                    "synced": False,
+                    "last_attempt": None,
+                    "wp_post_id": None,
+                },
+            },
+        }
+
+    @staticmethod
+    def _clean_text(value: Any) -> str:
+        if value is None:
+            return ""
+        return str(value).strip()
+
+    @classmethod
+    def _raw_product_id(cls, record: dict[str, Any]) -> str | None:
+        for key in cls.RAW_ID_CANDIDATES:
+            value = cls._clean_text(record.get(key))
+            if value:
+                return value
+        return None
+
+    @staticmethod
+    def _default_ai_generated_content() -> dict[str, Any]:
+        return {
+            "title": "",
+            "short_description": "",
+            "full_text": "",
+            "reviews": [],
+            "reviews_summary": "",
+            "images": [],
+            "seo": {
+                "meta_description": "",
+                "meta_keywords": "",
+            },
+        }
+
+    @staticmethod
+    def get_collection() -> Collection:
+        """Get MongoDB collection."""
+        db = get_database()
+        return db[DocumentModel.COLLECTION_NAME]
+
+    def insert(self) -> str:
+        """Insert document into MongoDB and return internal_id."""
+        collection = self.get_collection()
+        doc = self.to_dict()
+        result = collection.insert_one(doc)
+        LOGGER.info(
+            "Document inserted: internal_id=%s source=%s",
+            self.internal_id,
+            self.source_file,
+        )
+        return self.internal_id
+
+    @classmethod
+    def insert_many(cls, raw_records: list[dict[str, Any]], source_file: str) -> dict[str, list[str]]:
+        product_to_internal_ids: dict[str, list[str]] = {}
+
+        for row_index, raw_record in enumerate(raw_records, start=1):
+            model = cls(raw_data=raw_record, source_file=source_file)
+            internal_id = model.insert()
+
+            product_id = cls._raw_product_id(raw_record) or f"row-{row_index}"
+            product_to_internal_ids.setdefault(product_id, []).append(internal_id)
+
+        return product_to_internal_ids
+
+    @staticmethod
+    def update_after_cleaning(
+        internal_id: str,
+        processed_record: dict[str, Any],
+    ) -> bool:
+        """Update a single document after normalization with processed_data and CLEANING step_log."""
+        collection = DocumentModel.get_collection()
+        now = datetime.utcnow()
+
+        step_log_entry = {
+            "step": DocumentModel.STEP_CLEANING,
+            "timestamp": now,
+            "status": "success",
+        }
+
+        result = collection.update_one(
+            {"internal_id": internal_id},
+            {
+                "$set": {
+                    "status": DocumentModel.STATUS_CLEANED,
+                    "processed_data": processed_record,
+                    "ai_generated_content": DocumentModel._default_ai_generated_content(),
+                },
+                "$addToSet": {"pipeline_metadata.steps_completed": DocumentModel.STEP_CLEANING},
+                "$push": {"pipeline_metadata.steps_log": step_log_entry},
+            },
+        )
+
+        if result.matched_count == 0:
+            LOGGER.warning("Document not found for update: internal_id=%s", internal_id)
+            return False
+
+        LOGGER.info(
+            "Document updated after cleaning: internal_id=%s",
+            internal_id,
+        )
+        return True
+
+    @staticmethod
+    def mark_cleaning_dropped(internal_id: str, reason: str = "Record dropped during normalization") -> bool:
+        collection = DocumentModel.get_collection()
+        now = datetime.utcnow()
+
+        step_log_entry = {
+            "step": DocumentModel.STEP_CLEANING,
+            "timestamp": now,
+            "status": "failed",
+            "reason": reason,
+        }
+
+        result = collection.update_one(
+            {"internal_id": internal_id},
+            {
+                "$set": {"status": DocumentModel.STATUS_DROPPED},
+                "$addToSet": {"pipeline_metadata.steps_completed": DocumentModel.STEP_CLEANING},
+                "$push": {"pipeline_metadata.steps_log": step_log_entry},
+            },
+        )
+
+        if result.matched_count == 0:
+            LOGGER.warning("Document not found for dropped update: internal_id=%s", internal_id)
+            return False
+
+        LOGGER.info("Document marked dropped after cleaning: internal_id=%s", internal_id)
+        return True

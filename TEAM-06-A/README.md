@@ -5,24 +5,35 @@ Applicazione full-stack (React + Python/Flask) progettata per l'acquisizione di 
 ## Stack
 
 - Frontend: React + TypeScript + Vite + Tailwind CSS + Framer Motion
-- Backend: Python, Flask, Flask-CORS, Faker
+- Backend: Python, Flask, Flask-CORS, Faker, Pydantic, MongoDB (PyMongo)
 
 ## Requisiti
 
 - Node.js 20+ (consigliato LTS)
 - npm 10+
 - Python 3.10+
+- MongoDB in esecuzione (default: `mongodb://localhost:27017`)
 
 ## Struttura progetto
 
 ```
 TEAM-06-A/
 	backend/
+		.env
+		.env.example
 		app.py
+		config.py
+		data_cleaner.py
+		db/
+			mongo.py
+			documents.py
 		upload_service.py
 		review_simulator.py
+		schema/
+			mongodb-schema.json
 		uploads/
-			tmp/
+			raw/
+			cleaned/
 		data/
 	frontend/
 		src/
@@ -49,7 +60,7 @@ python app.py
 Output atteso:
 
 ```text
-Backend API in esecuzione su http://127.0.0.1:3001
+Backend API in esecuzione su http://0.0.0.0:3001
 ```
 
 ### 2) Avvia il frontend (porta 5173)
@@ -62,6 +73,23 @@ npm run dev
 
 Apri il browser su `http://localhost:5173`.
 
+## Configurazione ambiente (.env)
+
+Il backend legge automaticamente `backend/.env` tramite `backend/config.py`.
+
+Variabili supportate:
+
+- `MONGO_URI` (default in `.env.example`: `mongodb://localhost:27017`)
+- `MONGO_DB_NAME`
+- `MONGO_COLLECTION_NAME` (default: `feedProdotti`)
+- `FLASK_HOST` (default: `0.0.0.0`)
+- `FLASK_PORT` (default: `3001`)
+- `FLASK_DEBUG` (default: `True`)
+- `MAX_UPLOAD_SIZE_BYTES` (default: `104857600` = 100 MB)
+- `LOG_LEVEL` (default: `INFO`)
+
+Puoi partire copiando i valori da `backend/.env.example`.
+
 ## Come funziona l'upload
 
 ### 1. Upload Feed (Infrastruttura Dati)
@@ -73,18 +101,52 @@ Apri il browser su `http://localhost:5173`.
 * Endpoint legacy mantenuto per compatibilita':
 	* `POST http://localhost:3001/upload?ext=csv`
 	* `POST http://localhost:3001/upload?ext=xml`
-* Il backend valida estensione e content type, e applica un limite di dimensione configurabile tramite `MAX_UPLOAD_SIZE_BYTES` (default 100 MB). Il file viene rinominato con un timestamp in millisecondi (es. `1743412345678.csv`) e salvato in `backend/uploads/tmp`. In caso di collisione di millisecondi, viene aggiunto un suffisso progressivo.
-* Dopo il salvataggio viene avviata la normalizzazione del feed (`backend/data_cleaner.py`):
+* Il backend valida estensione e content type, e applica un limite di dimensione configurabile tramite `MAX_UPLOAD_SIZE_BYTES`.
+* Il file viene rinominato con timestamp in millisecondi (es. `1743412345678.csv`) e salvato in `backend/uploads/raw`.
+* Il file raw non viene cancellato dopo l'elaborazione.
+* In fase di ingestione, viene creato **un documento MongoDB per ogni prodotto** nella collection `feedProdotti`.
+* Ogni documento include almeno:
+	* `internal_id` (UUID)
+	* `status` (`INGESTED`, poi `CLEANED` o `DROPPED`)
+	* `raw_data` (record sorgente del singolo prodotto)
+	* `pipeline_metadata` con `content_hash`, `source_feed`, `ingestion_date`, `steps_completed`, `steps_log`, `wp_sync`
+* Dopo il salvataggio raw viene avviata la normalizzazione del feed (`backend/data_cleaner.py`):
 	* validazione campi obbligatori (`productId`, `productName`) con scarto automatico dei record non validi;
 	* pulizia `productDescription` (rimozione HTML, decodifica entita, trim);
 	* conversione `price` in `float` (es. `€ 15,99` -> `15.99`);
 	* fallback dei campi non critici (`brand`, `categoryName`) a `N/A` se mancanti/null;
 	* validazione URL di `deepLink` e `productImage`.
-* I record puliti vengono salvati in `backend/uploads/clean/*.json`.
+* I record puliti vengono salvati in `backend/uploads/cleaned/*.json`.
 * I record scartati vengono loggati in `backend/logs/normalization.log` con identificativo e motivo, senza interrompere l'elaborazione del feed.
-* Feedback visivo nel frontend tramite Toast Notification.
+* Dopo la normalizzazione, i documenti MongoDB vengono aggiornati per prodotto:
+	* `processed_data` valorizzato per i record puliti
+	* `ai_generated_content` inizializzato con struttura base (`title`, `short_description`, `full_text`, `reviews`, `reviews_summary`, `images`, `seo`)
+	* step `CLEANING` aggiunto a `steps_completed` e `steps_log`
+	* i record non normalizzati vengono marcati `DROPPED` e tracciati nel log step
 
-### 2. Simulazione Recensioni (Requisito 5)
+### 2. Risposta API upload
+
+In caso di successo (`HTTP 200`) la risposta include:
+
+- `fileName`
+- `savedTo`
+- `ingestedDocCount` (record nel feed)
+- `cleanedDocCount` (normalizzati con successo)
+- `droppedDocCount` (scartati per anomalia ma comunque presenti come documenti)
+- `normalization`
+
+In caso di errore di elaborazione (`HTTP 500`) la risposta include comunque `normalization.status = failed` e il frontend mostra stato di fallimento.
+
+### 3. UX frontend upload
+
+Nel frontend (`frontend/src/App.tsx`) l'upload mostra un popup con:
+
+- stato loading durante ingestione/normalizzazione
+- transizione animata verso stato finale
+- stato finale con icona e colore (success o error)
+- riepilogo numerico (`N° Record`, `Normalizzati`, `Scartati`) in caso di successo
+
+### 4. Simulazione Recensioni (Requisito 5)
 * Vista dedicata nel frontend (`ReviewSimulator.tsx`) per testare il motore.
 * L'utente inserisce il nome del prodotto e seleziona una categoria.
 * Il frontend fa una chiamata `GET` all'endpoint Flask `/api/simulate-reviews`.
@@ -96,16 +158,27 @@ Apri il browser su `http://localhost:5173`.
 
 - Formati supportati: solo CSV e XML
 - Content-Type validato per tipo file
-- Dimensione massima upload: 5 MB
+- Dimensione massima upload: configurabile (`MAX_UPLOAD_SIZE_BYTES`, default 100 MB)
 - Quantita file: uno alla volta
-- Salvataggio: `backend/uploads/tmp`
+- Salvataggio raw: `backend/uploads/raw`
+- Output normalizzato: `backend/uploads/cleaned`
 - Rinomina: timestamp al momento dell'upload
+
+## Test feed (successo/fallimento)
+
+- CSV di test piccolo: `backend/datasets/datafeed_low_entry.csv`
+- XML fallimentare (malformato): `backend/datasets/datafeed_fail.xml`
+- CSV fallimentare (encoding corrotto): `backend/datasets/datafeed_fail.csv`
 
 ## Test rapido manuale
 
 1. Avvia backend e frontend.
-2. **Test Upload:** Vai nella vista "Upload", carica un file `.csv` e verifica che compaia nella cartella `uploads/tmp` del backend rinominato con il timestamp.
-3. **Test Recensioni:** Naviga nella vista "Reviews", inserisci "Tappetino Yoga", seleziona "Fitness" e clicca "Genera". Verifica l'output JSON renderizzato a schermo.
+2. **Test Upload successo:** Vai nella vista "Upload", carica un file `.csv` valido e verifica:
+	* file salvato in `backend/uploads/raw`
+	* json normalizzato in `backend/uploads/cleaned`
+	* popup con conteggi `N° Record`, `Normalizzati`, `Scartati`
+3. **Test Upload fallimento:** carica `datafeed_fail.xml` o `datafeed_fail.csv` e verifica lo stato errore nel popup.
+4. **Test Recensioni:** Naviga nella vista "Reviews", inserisci "Tappetino Yoga", seleziona "Fitness" e clicca "Genera". Verifica l'output JSON renderizzato a schermo.
 
 ## Esecuzione script normalizzazione
 
@@ -138,4 +211,4 @@ npm run lint     # lint
 ## Note
 
 - Il backend usa CORS aperto (`*`) per consentire le chiamate dal frontend in sviluppo locale.
-- La cartella `backend/uploads/tmp` mantiene `.gitkeep` nel repository, mentre i file caricati sono ignorati dal `.gitignore`.
+- Le cartelle `backend/uploads/raw` e `backend/uploads/cleaned` mantengono `.gitkeep` nel repository, mentre i file runtime sono ignorati dal `.gitignore`.

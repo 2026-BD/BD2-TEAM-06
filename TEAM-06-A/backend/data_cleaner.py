@@ -77,6 +77,37 @@ def parse_price(value: Any) -> float | None:
         raise ValueError(f"Invalid price value: {value!r}") from exc
 
 
+def parse_csv_raw(file_path: Path) -> list[dict[str, Any]]:
+    """Parse CSV file into a per-product list of dictionaries."""
+    logger = logging.getLogger(LOGGER_NAME)
+    try:
+        return _read_csv_records(file_path)
+    except Exception as exc:
+        logger.warning("Failed to parse CSV for raw_data: %s", exc)
+        return []
+
+
+def parse_xml_raw(file_path: Path) -> list[dict[str, Any]]:
+    """Parse XML file into a per-product list of dictionaries."""
+    logger = logging.getLogger(LOGGER_NAME)
+    try:
+        return _read_xml_records(file_path)
+    except Exception as exc:
+        logger.warning("Failed to parse XML for raw_data: %s", exc)
+        return []
+
+
+def parse_file_raw(
+    file_path: Path, extension: str
+) -> list[dict[str, Any]]:
+    """Parse uploaded file into raw_data structure based on extension."""
+    if extension.lower() == "csv":
+        return parse_csv_raw(file_path)
+    if extension.lower() == "xml":
+        return parse_xml_raw(file_path)
+    return []
+
+
 def _first_non_empty(record: dict[str, Any], candidates: tuple[str, ...]) -> Any:
     for key in candidates:
         if key in record:
@@ -158,15 +189,15 @@ def _build_logger(log_path: Path = DEFAULT_LOG_PATH) -> logging.Logger:
 
 def _read_csv_records(file_path: Path) -> list[dict[str, Any]]:
     with file_path.open("r", encoding="utf-8-sig", newline="") as csv_file:
-        sample = csv_file.read(4096)
+        header_line = csv_file.readline()
         csv_file.seek(0)
-        try:
-            dialect = csv.Sniffer().sniff(sample, delimiters=",;")
-        except csv.Error:
-            dialect = csv.excel
-            dialect.delimiter = ";" if ";" in sample else ","
 
-        reader = csv.DictReader(csv_file, dialect=dialect)
+        if header_line.count(";") >= header_line.count(","):
+            delimiter = ";"
+        else:
+            delimiter = ","
+
+        reader = csv.DictReader(csv_file, delimiter=delimiter)
         return [dict(row) for row in reader]
 
 
@@ -259,9 +290,11 @@ def normalize_feed_file(file_path: str | Path, output_path: str | Path | None = 
     )
 
     return {
+        "status": "success",
         "sourceFile": source.name,
         "totalRecords": len(records),
-        "cleanedRecords": len(cleaned),
+        "cleanedRecords": cleaned,
+        "cleanedRecordsCount": len(cleaned),
         "droppedRecords": dropped,
         "outputFile": str(destination),
         "logFile": str(DEFAULT_LOG_PATH),
