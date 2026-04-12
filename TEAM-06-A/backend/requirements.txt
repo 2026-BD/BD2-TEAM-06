@@ -5,3 +5,4 @@ google-generativeai
 python-dotenv
 pydantic>=2.7,<3
 google-generativeai
+pymongo>=4.8,<5

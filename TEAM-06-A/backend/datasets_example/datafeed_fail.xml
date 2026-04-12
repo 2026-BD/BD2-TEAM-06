@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<products>
+  <prod id="bad-001">
+    <text>
+      <name>Prodotto Corrotto di Test</name>
+      <desc>Questo file serve per testare il percorso di errore.</desc>
+    </text>
+    <price curr="EUR">
+      <buynow>19.99</buynow>
+    <!-- TAG MANCANTE DI CHIUSURA VOLUTAMENTE -->
+</products>
