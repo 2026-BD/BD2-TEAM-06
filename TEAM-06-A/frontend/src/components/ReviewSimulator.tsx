@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { PrimaryButton } from './PrimaryButton'
 
@@ -15,16 +15,20 @@ export function ReviewSimulator() {
   const [category, setCategory] = useState(CATEGORIES[0])
   const [reviews, setReviews] = useState<Review[]>([])
   const [isLoading, setIsLoading] = useState(false)
-  
-  // Stati per la sintesi AI
   const [summary, setSummary] = useState<string | null>(null)
   const [isSummarizing, setIsSummarizing] = useState(false)
+  const [apiError, setApiError] = useState<string | null>(null)
+  const [aiError, setAiError] = useState<string | null>(null)
+  const aiSectionRef = useRef<HTMLDivElement>(null)
 
   const handleGenerate = async () => {
     if (!productName.trim()) return
 
     setIsLoading(true)
     setSummary(null) 
+    setApiError(null) // Resetta eventuali errori precedenti
+    setAiError(null)
+
     try {
       const url = `http://127.0.0.1:3001/api/simulate-reviews?product=${encodeURIComponent(productName)}&category=${encodeURIComponent(category)}&count=4`
       const response = await fetch(url)
@@ -38,7 +42,7 @@ export function ReviewSimulator() {
 
     } catch (error) {
       console.error("Errore durante la generazione:", error)
-      alert("Errore di connessione al backend. Assicurati che app.py sia in esecuzione sulla porta 3001.")
+      setApiError("Impossibile connettersi al server.")
     } finally {
       setIsLoading(false)
     }
@@ -49,6 +53,11 @@ export function ReviewSimulator() {
     
     setIsSummarizing(true)
     setSummary(null)
+    setAiError(null) // Resetta eventuali errori precedenti
+
+    setTimeout(() => {
+      aiSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 100)
 
     try {
       const response = await fetch('http://127.0.0.1:3001/api/summarize-reviews', {
@@ -62,11 +71,11 @@ export function ReviewSimulator() {
       if (response.ok) {
         setSummary(data.summary)
       } else {
-        alert(data.error || "Errore sconosciuto da Gemini")
+        setAiError(data.error || "Errore sconosciuto da Gemini.")
       }
     } catch (error) {
       console.error("Errore di rete:", error)
-      alert("Impossibile connettersi al server per la sintesi AI.")
+      setAiError("Impossibile connettersi al server per la sintesi AI.")
     } finally {
       setIsSummarizing(false)
     }
@@ -122,6 +131,21 @@ export function ReviewSimulator() {
           </div>
         </div>
 
+        <AnimatePresence>
+          {apiError && (
+            <motion.div 
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="overflow-hidden"
+            >
+              <div className="p-3 mt-2 bg-red-50/80 border border-red-100 rounded-xl text-xs sm:text-sm text-red-600 text-center flex items-center justify-center gap-2">
+                <span>⚠️</span> {apiError}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* Bottone Genera */}
         <div className="pt-2 text-center">
           <PrimaryButton className="w-full sm:w-auto" onClick={handleGenerate} disabled={isLoading || !productName.trim()}>
@@ -130,6 +154,7 @@ export function ReviewSimulator() {
         </div>
       </div>
 
+      {/* Risultati e Sintesi AI */}
       <AnimatePresence>
         {reviews.length > 0 && (
           <motion.div
@@ -165,7 +190,7 @@ export function ReviewSimulator() {
             </div>
 
             {/* SEZIONE GEMINI AI */}
-            <div className="mt-8 pt-6 border-t border-black/5">
+            <div ref={aiSectionRef} className="mt-8 pt-6 border-t border-black/5">
               <div className="text-center">
                 <button
                   onClick={handleSummarize}
@@ -176,12 +201,25 @@ export function ReviewSimulator() {
                 </button>
               </div>
 
+              {/* 🌟 MESSAGGIO DI ERRORE AI */}
+              <AnimatePresence>
+                {aiError && (
+                  <motion.div 
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    className="mt-4 max-w-3xl mx-auto p-4 bg-red-50/80 border border-red-100 rounded-xl text-sm text-red-600 text-center flex items-center justify-center gap-2 shadow-sm"
+                  >
+                    <span>⚠️</span> {aiError}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
               <AnimatePresence>
                 {summary && (
                   <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    // 🎨 QUI HO INSERITO L'ESTETICA DEL TUO VECCHIO PROTOTIPO
                     className="mt-8 max-w-3xl mx-auto bg-gradient-to-r from-blue-50 to-purple-50 p-6 rounded-2xl border border-blue-100/50 shadow-sm text-center"
                   >
                     <div className="flex items-center justify-center space-x-2 mb-4">
