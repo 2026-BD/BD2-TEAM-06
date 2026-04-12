@@ -63,6 +63,8 @@ def _upload_response(forced_extension: str | None):
     total_ingested = 0
     cleaned_doc_count = 0
     dropped_doc_count = 0
+    response_status_code = 200
+    response_message = "File uploaded successfully"
     
     try:
         # Parse raw data and create one MongoDB document per product.
@@ -100,6 +102,8 @@ def _upload_response(forced_extension: str | None):
             )
     except Exception:
         logger.exception("Normalization step failed for file=%s", file_name)
+        response_status_code = 500
+        response_message = "File uploaded but processing failed"
         normalization_result = {
             "status": "failed",
             "message": "Normalization failed. Check backend logs for details.",
@@ -113,7 +117,7 @@ def _upload_response(forced_extension: str | None):
     )
     return jsonify(
         {
-            "message": "File uploaded successfully",
+            "message": response_message,
             "fileName": file_name,
             "savedTo": "backend/uploads/raw",
             "ingestedDocCount": total_ingested,
@@ -121,7 +125,7 @@ def _upload_response(forced_extension: str | None):
             "droppedDocCount": dropped_doc_count,
             "normalization": normalization_result,
         }
-    )
+    ), response_status_code
 
 
 @app.route('/upload/csv', methods=['POST', 'OPTIONS'])
