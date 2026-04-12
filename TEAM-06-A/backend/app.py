@@ -57,7 +57,7 @@ def _upload_response(forced_extension: str | None):
         logger.exception("Failed to store uploaded file")
         return jsonify({"error": "Unable to store uploaded file"}), 500
 
-    saved_path = Path(__file__).resolve().parent / "uploads" / "tmp" / file_name
+    saved_path = Path(__file__).resolve().parent / "uploads" / "raw" / file_name
     normalization_result = None
     inserted_doc_ids_by_product: dict[str, list[str]] = {}
     total_ingested = 0
@@ -98,11 +98,6 @@ def _upload_response(forced_extension: str | None):
                 cleaned_doc_count,
                 dropped_doc_count,
             )
-        try:
-            saved_path.unlink(missing_ok=True)
-            logger.info("Temporary upload removed after normalization file=%s", file_name)
-        except OSError:
-            logger.warning("Normalization succeeded but failed to remove tmp file=%s", file_name, exc_info=True)
     except Exception:
         logger.exception("Normalization step failed for file=%s", file_name)
         normalization_result = {
@@ -114,13 +109,13 @@ def _upload_response(forced_extension: str | None):
         "Upload completed: ext=%s size=%s path=%s",
         payload["extension"],
         len(payload["bytes"]),
-        "backend/uploads/tmp",
+        "backend/uploads/raw",
     )
     return jsonify(
         {
             "message": "File uploaded successfully",
             "fileName": file_name,
-            "savedTo": "backend/uploads/tmp",
+            "savedTo": "backend/uploads/raw",
             "ingestedDocCount": total_ingested,
             "cleanedDocCount": cleaned_doc_count,
             "droppedDocCount": dropped_doc_count,

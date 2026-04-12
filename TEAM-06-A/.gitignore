@@ -34,9 +34,9 @@ backend/.ruff_cache/
 *.pyo
 *.pyd
 
-# ---- Upload temp files ----
-backend/uploads/tmp/*
-!backend/uploads/tmp/.gitkeep
+# ---- Upload raw files ----
+backend/uploads/raw/*
+!backend/uploads/raw/.gitkeep
 backend/uploads/cleaned/*
 !backend/uploads/cleaned/.gitkeep
 backend/logs/*

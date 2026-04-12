@@ -11,7 +11,7 @@ load_backend_env()
 
 ALLOWED_EXTENSIONS = {"csv", "xml"}
 MAX_UPLOAD_SIZE_BYTES = get_env_int("MAX_UPLOAD_SIZE_BYTES", 100 * 1024 * 1024)
-UPLOAD_DIR = Path(__file__).resolve().parent / "uploads" / "tmp"
+UPLOAD_DIR = Path(__file__).resolve().parent / "uploads" / "raw"
 
 ALLOWED_MIME_TYPES = {
     "csv": {

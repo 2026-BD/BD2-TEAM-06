@@ -98,6 +98,7 @@ class DocumentModel:
             "title": "",
             "short_description": "",
             "full_text": "",
+            "reviews": [],
             "reviews_summary": "",
             "images": [],
             "seo": {

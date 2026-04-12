@@ -18,9 +18,7 @@
     "title": "...",               
     "short_description": "...",   
     "full_text": "...",
-    "reviews": [  
-      {"rate": 0, "body": "..."}
-    ],           
+    "reviews": [],                 
     "reviews_summary": "...",     
     "images": [  
       {"url": "...", "type": "generated", "description": "..."}
