@@ -8,7 +8,8 @@ load_backend_env()
 
 from flask import Flask, jsonify, request
 from flask_cors import CORS
-from data_cleaner import normalize_feed_file
+from data_cleaner import normalize_feed_file, parse_file_raw
+from db.documents import DocumentModel
 from db.mongo import initialize_database
 from review_simulator import generate_fake_reviews
 from upload_service import extract_upload_payload, save_upload
@@ -58,8 +59,45 @@ def _upload_response(forced_extension: str | None):
 
     saved_path = Path(__file__).resolve().parent / "uploads" / "tmp" / file_name
     normalization_result = None
+    inserted_doc_ids_by_product: dict[str, list[str]] = {}
+    total_ingested = 0
+    cleaned_doc_count = 0
+    dropped_doc_count = 0
+    
     try:
+        # Parse raw data and create one MongoDB document per product.
+        raw_records = parse_file_raw(saved_path, payload["extension"])
+        inserted_doc_ids_by_product = DocumentModel.insert_many(raw_records, file_name)
+        total_ingested = sum(len(values) for values in inserted_doc_ids_by_product.values())
+        logger.info("Ingestion documents created: count=%s file=%s", total_ingested, file_name)
+        
+        # Proceed with normalization
         normalization_result = normalize_feed_file(saved_path)
+        
+        # After normalization, update each MongoDB document with its processed_data.
+        if normalization_result and normalization_result.get("status") == "success":
+            cleaned_records = normalization_result.get("cleanedRecords", [])
+            for cleaned_record in cleaned_records:
+                product_id = str(cleaned_record.get("productId", "")).strip()
+                internal_ids = inserted_doc_ids_by_product.get(product_id, [])
+                if not internal_ids:
+                    logger.warning("No ingested document found for cleaned productId=%s", product_id)
+                    continue
+
+                internal_id = internal_ids.pop(0)
+                if DocumentModel.update_after_cleaning(internal_id=internal_id, processed_record=cleaned_record):
+                    cleaned_doc_count += 1
+
+            for remaining_ids in inserted_doc_ids_by_product.values():
+                for internal_id in remaining_ids:
+                    if DocumentModel.mark_cleaning_dropped(internal_id):
+                        dropped_doc_count += 1
+
+            logger.info(
+                "Documents updated after normalization: cleaned=%s dropped=%s",
+                cleaned_doc_count,
+                dropped_doc_count,
+            )
         try:
             saved_path.unlink(missing_ok=True)
             logger.info("Temporary upload removed after normalization file=%s", file_name)
@@ -83,6 +121,9 @@ def _upload_response(forced_extension: str | None):
             "message": "File uploaded successfully",
             "fileName": file_name,
             "savedTo": "backend/uploads/tmp",
+            "ingestedDocCount": total_ingested,
+            "cleanedDocCount": cleaned_doc_count,
+            "droppedDocCount": dropped_doc_count,
             "normalization": normalization_result,
         }
     )

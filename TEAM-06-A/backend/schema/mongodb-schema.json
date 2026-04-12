@@ -17,7 +17,10 @@
   "ai_generated_content": {
     "title": "...",               
     "short_description": "...",   
-    "full_text": "...",           
+    "full_text": "...",
+    "reviews": [  
+      {"rate": 0, "body": "..."}
+    ],           
     "reviews_summary": "...",     
     "images": [  
       {"url": "...", "type": "generated", "description": "..."}
