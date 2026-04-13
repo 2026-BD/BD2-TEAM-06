@@ -25,26 +25,54 @@ FLASK_PORT = get_env_int("FLASK_PORT", 3001)
 FLASK_DEBUG = get_env_bool("FLASK_DEBUG", True)
 LOG_LEVEL = get_env_value("LOG_LEVEL", "INFO").upper()
 
+def map_to_macro_category(raw_category):
+    if not raw_category:
+        return "Cura del corpo" 
+
+    raw = raw_category.lower()
+    
+    if any(k in raw for k in ["sport", "racket", "fitness", "gym", "allenamento", "tennis", "padel"]):
+        return "Esercizio fisico e fitness"
+        
+    elif any(k in raw for k in ["nutri", "food", "diet", "integratori", "protein", "supplement"]):
+        return "Nutrizione"
+        
+    else:
+        return "Cura del corpo"
+
 @app.route('/api/simulate-reviews', methods=['GET'])
 def simulate_reviews():
     """
     Endpoint per il Requisito 5: Simulazione Recensioni.
     """
-    category = request.args.get('category')
+    raw_category = request.args.get('category')
     product_name = request.args.get('product', '')
     
-    if not category:
-        return jsonify({"error": "Il parametro 'category' è obbligatorio. Seleziona una categoria dal frontend."}), 400
+    if not raw_category:
+        return jsonify({"error": "Il parametro 'category' è obbligatorio."}), 400
         
     try:
         count = int(request.args.get('count', 3))
     except ValueError:
         count = 3
 
-    reviews = generate_fake_reviews(product_name, category, count)
+    mapped_category = map_to_macro_category(raw_category)
+    
+    reviews = generate_fake_reviews(product_name, mapped_category, count)
     
     return jsonify(reviews)
 
+@app.route('/api/products', methods=['GET'])
+def get_products():
+    """
+    Endpoint per recuperare i prodotti 'CLEANED' dal database tramite il DocumentModel.
+    """
+    try:
+        products = DocumentModel.get_cleaned_products(limit=20)
+        return jsonify(products), 200
+    except Exception as e:
+        logger.exception("Errore recupero prodotti dal DB")
+        return jsonify({"error": "Impossibile recuperare i prodotti dal database"}), 500
 
 def _upload_response(forced_extension: str | None):
     if request.method == 'OPTIONS':
@@ -130,18 +158,15 @@ def _upload_response(forced_extension: str | None):
         }
     ), response_status_code
 
-
 @app.route('/upload/csv', methods=['POST', 'OPTIONS'])
 def upload_csv():
     """Preferred CSV upload endpoint."""
     return _upload_response('csv')
 
-
 @app.route('/upload/xml', methods=['POST', 'OPTIONS'])
 def upload_xml():
     """Preferred XML upload endpoint."""
     return _upload_response('xml')
-
 
 @app.route('/upload', methods=['POST', 'OPTIONS'])
 def upload_legacy():
@@ -154,12 +179,14 @@ def summarize_reviews():
     try:
         data = request.json
         reviews = data.get('reviews', [])
+        internal_id = data.get('internal_id') # Riceviamo l'ID dal frontend
 
         if not reviews:
             return jsonify({"error": "Nessuna recensione da riassumere."}), 400
+        if not internal_id:
+            return jsonify({"error": "internal_id mancante, impossibile salvare nel DB."}), 400
 
         reviews_text = "\n".join([f"- Voto {r['rating']}/5: {r['text']}" for r in reviews])
-
         prompt = f"Sei un copywriter esperto. Crea un riassunto discorsivo, commerciale e accattivante (massimo 2 frasi) basato ESCLUSIVAMENTE su queste recensioni degli utenti: {reviews_text}"
 
         api_key = os.environ.get("GEMINI_API_KEY")
@@ -169,12 +196,22 @@ def summarize_reviews():
         genai.configure(api_key=api_key)
         model = genai.GenerativeModel('gemini-2.5-flash')
         response = model.generate_content(prompt)
+        
+        summary_text = response.text.strip()
+        success = DocumentModel.update_ai_reviews_and_summary(
+            internal_id=internal_id, 
+            reviews=reviews, 
+            summary=summary_text
+        )
 
-        return jsonify({"summary": response.text}), 200
+        if not success:
+            logger.warning("Impossibile salvare la sintesi per l'internal_id: %s", internal_id)
+
+        return jsonify({"summary": summary_text}), 200
 
     except Exception as e:
-        print(f"Errore Gemini: {str(e)}")
-        return jsonify({"error": "Errore durante la generazione della sintesi."}), 500
+        logger.exception(f"Errore Gemini o Salvataggio DB: {str(e)}")
+        return jsonify({"error": "Errore durante la generazione della sintesi o il salvataggio."}), 500
 
 if __name__ == '__main__':
     logging.basicConfig(level=getattr(logging, LOG_LEVEL, logging.INFO), format='%(asctime)s %(levelname)s %(name)s - %(message)s')

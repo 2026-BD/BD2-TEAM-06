@@ -13,6 +13,7 @@ Applicazione full-stack (React + Python/Flask) progettata per l'acquisizione di 
 - npm 10+
 - Python 3.10+
 - MongoDB in esecuzione (default: `mongodb://localhost:27017`)
+- Google Gemini API Key (necessaria per le funzionalità di sintesi)
 
 ## Struttura progetto
 
@@ -87,6 +88,7 @@ Variabili supportate:
 - `FLASK_DEBUG` (default: `True`)
 - `MAX_UPLOAD_SIZE_BYTES` (default: `104857600` = 100 MB)
 - `LOG_LEVEL` (default: `INFO`)
+- `GOOGLE_API_KEY`: La tua chiave API per Google Gemini.
 
 Puoi partire copiando i valori da `backend/.env.example`.
 
@@ -146,13 +148,14 @@ Nel frontend (`frontend/src/App.tsx`) l'upload mostra un popup con:
 - stato finale con icona e colore (success o error)
 - riepilogo numerico (`N° Record`, `Normalizzati`, `Scartati`) in caso di successo
 
-### 4. Simulazione Recensioni (Requisito 5)
-* Vista dedicata nel frontend (`ReviewSimulator.tsx`) per testare il motore.
-* L'utente inserisce il nome del prodotto e seleziona una categoria.
-* Il frontend fa una chiamata `GET` all'endpoint Flask `/api/simulate-reviews`.
-* Il backend utilizza uno script basato su `Faker` (`it_IT`) per generare *N* recensioni fittizie.
-* **Architettura a blocchi:** I testi non sono hardcodati, ma assemblati dinamicamente pescando incipit, corpo e conclusione dal file `data/review_blocks.json` in base al "Sentiment" (1-5 stelle).
-* Il nome del prodotto viene iniettato dinamicamente nel testo tramite il placeholder `{prodotto}`.
+### 4. Pipeline AI: Simulazione, Sintesi e Persistenza 
+- Vista dinamica con ricerca testuale in tempo reale e filtri per categoria basati sui dati reali presenti nel database.
+- Il sistema recupera i prodotti con stato `CLEANED` dal DB e riconosce automaticamente se un prodotto è già stato elaborato tramite indicatori visivi (badge di stato).
+- Generazione di recensioni fittizie tramite `Faker` (`it_IT`). Implementato un **Mapper nel Backend** per tradurre le categorie specifiche di MongoDB nelle macro-categorie del simulatore.
+- I testi vengono assemblati dinamicamente pescando incipit, corpo e conclusione dal file `data/review_blocks.json` in base al "Sentiment" (rating 1-5) e iniettando il nome del prodotto tramite placeholder `{prodotto}`.
+- Integrazione con il modello `gemini` per analizzare le recensioni simulate e produrre un riassunto commerciale accattivante di massimo 2 frasi.
+- I risultati (recensioni + sintesi) vengono salvati permanentemente su MongoDB tramite aggiornamenti atomici, tracciando il completamento dello step `REVIEWS_SUMMARY` nei metadati del prodotto.
+- Funzionalità "Rigenera" per sovrascrivere i dati esistenti e aggiornare sia il database che la UI in tempo reale.
 
 ## Vincoli implementati
 
@@ -178,7 +181,12 @@ Nel frontend (`frontend/src/App.tsx`) l'upload mostra un popup con:
 	* json normalizzato in `backend/uploads/cleaned`
 	* popup con conteggi `N° Record`, `Normalizzati`, `Scartati`
 3. **Test Upload fallimento:** carica `datafeed_fail.xml` o `datafeed_fail.csv` e verifica lo stato errore nel popup.
-4. **Test Recensioni:** Naviga nella vista "Reviews", inserisci "Tappetino Yoga", seleziona "Fitness" e clicca "Genera". Verifica l'output JSON renderizzato a schermo.
+4. **Test Pipeline AI:** * Naviga nella vista **"Reviews"**.
+    * Seleziona un prodotto dal carosello (usa la barra di ricerca o i filtri categoria per individuare un prodotto specifico, es: "Bullpadel").
+    * Clicca su **"Genera Nuove Recensioni"** e verifica la visualizzazione delle recensioni.
+    * Clicca su **"✨ Genera Sintesi e Salva in DB"** e attendi l'elaborazione di Gemini.
+    * Verifica la comparsa della spunta **"✓ Salvato su MongoDB"** e del badge verde sul prodotto nel carosello.
+    * (Opzionale) Verifica su **MongoDB Compass** l'aggiornamento dei campi `reviews` e `reviews_summary` per quel prodotto.
 
 ## Esecuzione script normalizzazione
 

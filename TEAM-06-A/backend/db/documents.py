@@ -22,6 +22,7 @@ class DocumentModel:
     STATUS_CLEANED = "CLEANED"
     STEP_INGESTION = "INGESTION"
     STEP_CLEANING = "CLEANING"
+    STEP_REVIEWS_SUMMARY = "REVIEWS_SUMMARY"
     STATUS_DROPPED = "DROPPED"
     RAW_ID_CANDIDATES = (
         "productId",
@@ -112,6 +113,59 @@ class DocumentModel:
         """Get MongoDB collection."""
         db = get_database()
         return db[DocumentModel.COLLECTION_NAME]
+
+    @staticmethod
+    def get_cleaned_products(limit: int = 20) -> list[dict[str, Any]]:
+        """Fetch products that have been cleaned and are ready for AI generation."""
+        collection = DocumentModel.get_collection()
+        cursor = collection.find(
+            {"status": DocumentModel.STATUS_CLEANED},
+            {
+                "_id": 0,
+                "internal_id": 1,
+                "processed_data.productName": 1,
+                "processed_data.categoryName": 1,
+                "processed_data.productImage": 1, 
+                "ai_generated_content.reviews": 1,         
+                "ai_generated_content.reviews_summary": 1
+            }
+        ).limit(limit)
+        return list(cursor)
+    
+    @staticmethod
+    def update_ai_reviews_and_summary(
+        internal_id: str,
+        reviews: list[dict[str, Any]],
+        summary: str
+    ) -> bool:
+        """Update document with generated reviews and AI summary, logging the pipeline step."""
+        collection = DocumentModel.get_collection()
+        now = datetime.utcnow()
+
+        step_log_entry = {
+            "step": DocumentModel.STEP_REVIEWS_SUMMARY,
+            "timestamp": now,
+            "status": "success",
+        }
+
+        result = collection.update_one(
+            {"internal_id": internal_id},
+            {
+                "$set": {
+                    "ai_generated_content.reviews": reviews,
+                    "ai_generated_content.reviews_summary": summary,
+                },
+                "$addToSet": {"pipeline_metadata.steps_completed": DocumentModel.STEP_REVIEWS_SUMMARY},
+                "$push": {"pipeline_metadata.steps_log": step_log_entry},
+            }
+        )
+
+        if result.matched_count == 0:
+            LOGGER.warning("Document not found for AI update: internal_id=%s", internal_id)
+            return False
+
+        LOGGER.info("Document updated with AI reviews & summary: internal_id=%s", internal_id)
+        return True
 
     def insert(self) -> str:
         """Insert document into MongoDB and return internal_id."""
