@@ -134,6 +134,23 @@ class DocumentModel:
         return list(cursor)
     
     @staticmethod
+    def get_product_for_enrichment(internal_id: str) -> dict[str, Any] | None:
+        """Fetch processed_data of a single product by internal_id."""
+        collection = DocumentModel.get_collection()
+        return collection.find_one(
+            {"internal_id": internal_id},
+            {
+                "_id": 0,
+                "processed_data.productName": 1,
+                "processed_data.productDescription": 1,
+                "processed_data.brand": 1,
+                "processed_data.categoryName": 1,
+                "processed_data.price": 1,
+            }
+        )
+
+
+    @staticmethod
     def update_ai_reviews_and_summary(
         internal_id: str,
         reviews: list[dict[str, Any]],

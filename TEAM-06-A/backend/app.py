@@ -213,6 +213,84 @@ def summarize_reviews():
         logger.exception(f"Errore Gemini o Salvataggio DB: {str(e)}")
         return jsonify({"error": "Errore durante la generazione della sintesi o il salvataggio."}), 500
 
+@app.route('/api/generate-content', methods=['POST'])
+def generate_content():
+    try:
+        data = request.json
+        internal_id = data.get('internal_id')
+
+        if not internal_id:
+            return jsonify({"error": "internal_id mancante."}), 400
+
+        product = DocumentModel.get_product_for_enrichment(internal_id)
+        if not product:
+            return jsonify({"error": "Prodotto non trovato nel database."}), 404
+
+        processed = product.get("processed_data", {})
+        product_name = processed.get("productName", "")
+        description = processed.get("productDescription", "")
+        brand = processed.get("brand", "N/A")
+        category = processed.get("categoryName", "N/A")
+        price = processed.get("price", "N/A")
+
+        prompt = (
+            f"Sei un copywriter esperto di e-commerce. "
+            f"Scrivi i contenuti per il seguente prodotto:\n"
+            f"Nome: {product_name}\n"
+            f"Brand: {brand}\n"
+            f"Categoria: {category}\n"
+            f"Prezzo: {price} EUR\n"
+            f"Descrizione originale: {description}\n\n"
+            f"Rispondi ESCLUSIVAMENTE con un oggetto JSON valido con questi campi:\n"
+            f"- title: titolo commerciale accattivante (max 10 parole)\n"
+            f"- short_description: descrizione breve persuasiva (2-3 frasi)\n"
+            f"- full_text: articolo completo stile blog (min 100 parole)\n"
+            f"- meta_description: meta description SEO (max 155 caratteri)\n"
+            f"- meta_keywords: keywords SEO separate da virgola (max 6 keywords)"
+        )
+
+        api_key = os.environ.get("GEMINI_API_KEY")
+        if not api_key:
+            return jsonify({"error": "Chiave API Gemini mancante nel file .env"}), 500
+
+        genai.configure(api_key=api_key)
+        model = genai.GenerativeModel('gemini-2.5-flash')
+        response = model.generate_content(prompt)
+
+        import json as json_lib
+        raw = response.text.strip()
+        if raw.startswith("```"):
+            raw = raw.split("\n", 1)[1].rsplit("```", 1)[0].strip()
+        generated = json_lib.loads(raw)
+
+        seo = {
+            "meta_description": generated.get("meta_description", ""),
+            "meta_keywords": generated.get("meta_keywords", ""),
+        }
+
+        success = DocumentModel.update_ai_content(
+            internal_id=internal_id,
+            title=generated.get("title", ""),
+            short_description=generated.get("short_description", ""),
+            full_text=generated.get("full_text", ""),
+            seo=seo,
+        )
+
+        if not success:
+            logger.warning("Impossibile aggiornare il documento per internal_id: %s", internal_id)
+
+        return jsonify({
+            "title": generated.get("title", ""),
+            "short_description": generated.get("short_description", ""),
+            "full_text": generated.get("full_text", ""),
+            "seo": seo,
+        }), 200
+
+    except Exception as e:
+        logger.exception(f"Errore generazione contenuto AI: {str(e)}")
+        return jsonify({"error": "Errore durante la generazione del contenuto."}), 500
+
+
 if __name__ == '__main__':
     logging.basicConfig(level=getattr(logging, LOG_LEVEL, logging.INFO), format='%(asctime)s %(levelname)s %(name)s - %(message)s')
     initialize_database()
