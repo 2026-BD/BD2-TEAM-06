@@ -1,6 +1,6 @@
 # TEAM-06-A
 
-Applicazione full-stack (React + Python/Flask) progettata per l'acquisizione di feed di prodotti (CSV/XML) e l'arricchimento dei dati tramite la generazione dinamica di recensioni simulate.
+Applicazione full-stack (React + Python/Flask) progettata per l'acquisizione di feed di prodotti (CSV/XML) e l'arricchimento dei dati tramite la generazione dinamica di recensioni simulate e la produzione di contenuto testuale ottimizzato tramite AI.
 
 ## Stack
 
@@ -157,6 +157,13 @@ Nel frontend (`frontend/src/App.tsx`) l'upload mostra un popup con:
 - I risultati (recensioni + sintesi) vengono salvati permanentemente su MongoDB tramite aggiornamenti atomici, tracciando il completamento dello step `REVIEWS_SUMMARY` nei metadati del prodotto.
 - Funzionalità "Rigenera" per sovrascrivere i dati esistenti e aggiornare sia il database che la UI in tempo reale.
 
+### 5. Arricchimento Testuale AI
+
+- Per ogni prodotto con stato `CLEANED`, è possibile avviare la generazione automatica di contenuto testuale tramite il modello Gemini.
+- L'endpoint `POST /api/generate-content` riceve l'`internal_id` del prodotto, recupera i `processed_data` dal database e costruisce un prompt contestuale.
+- Gemini genera titolo commerciale, descrizione breve, articolo completo e metadati SEO (meta description e keywords).
+- Il contenuto generato viene salvato nel campo `ai_generated_content` del documento MongoDB e lo step `AI_ENRICHMENT` viene tracciato in `pipeline_metadata`.
+
 ## Vincoli implementati
 
 - Formati supportati: solo CSV e XML
@@ -187,7 +194,11 @@ Nel frontend (`frontend/src/App.tsx`) l'upload mostra un popup con:
     * Clicca su **"✨ Genera Sintesi e Salva in DB"** e attendi l'elaborazione di Gemini.
     * Verifica la comparsa della spunta **"✓ Salvato su MongoDB"** e del badge verde sul prodotto nel carosello.
     * (Opzionale) Verifica su **MongoDB Compass** l'aggiornamento dei campi `reviews` e `reviews_summary` per quel prodotto.
-
+5. **Test Arricchimento Testuale AI:** chiama l'endpoint con un `internal_id` valido:
+    * `POST http://localhost:3001/api/generate-content` con body `{"internal_id": "<id>"}`
+    * Verifica su MongoDB Compass l'aggiornamento dei campi `title`, `short_description`, `full_text` e `seo` nel documento.
+    * Verifica la presenza dello step `AI_ENRICHMENT` in `pipeline_metadata.steps_completed`.
+	
 ## Esecuzione script normalizzazione
 
 Da cartella `backend`:
