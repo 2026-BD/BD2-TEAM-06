@@ -23,6 +23,7 @@ class DocumentModel:
     STEP_INGESTION = "INGESTION"
     STEP_CLEANING = "CLEANING"
     STEP_REVIEWS_SUMMARY = "REVIEWS_SUMMARY"
+    STEP_AI_ENRICHMENT = "AI_ENRICHMENT"
     STATUS_DROPPED = "DROPPED"
     RAW_ID_CANDIDATES = (
         "productId",
@@ -133,6 +134,23 @@ class DocumentModel:
         return list(cursor)
     
     @staticmethod
+    def get_product_for_enrichment(internal_id: str) -> dict[str, Any] | None:
+        """Fetch processed_data of a single product by internal_id."""
+        collection = DocumentModel.get_collection()
+        return collection.find_one(
+            {"internal_id": internal_id},
+            {
+                "_id": 0,
+                "processed_data.productName": 1,
+                "processed_data.productDescription": 1,
+                "processed_data.brand": 1,
+                "processed_data.categoryName": 1,
+                "processed_data.price": 1,
+            }
+        )
+
+
+    @staticmethod
     def update_ai_reviews_and_summary(
         internal_id: str,
         reviews: list[dict[str, Any]],
@@ -166,6 +184,46 @@ class DocumentModel:
 
         LOGGER.info("Document updated with AI reviews & summary: internal_id=%s", internal_id)
         return True
+
+    @staticmethod
+    def update_ai_content(
+        internal_id: str,
+        title: str,
+        short_description: str,
+        full_text: str,
+        seo: dict[str, str]
+    ) -> bool:
+        """Update document with AI generated content, logging the pipeline step."""
+        collection = DocumentModel.get_collection()
+        now = datetime.utcnow()
+
+        step_log_entry = {
+            "step": DocumentModel.STEP_AI_ENRICHMENT,
+            "timestamp": now,
+            "status": "success",
+        }
+
+        result = collection.update_one(
+            {"internal_id": internal_id},
+            {
+                "$set": {
+                    "ai_generated_content.title": title,
+                    "ai_generated_content.short_description": short_description,
+                    "ai_generated_content.full_text": full_text,
+                    "ai_generated_content.seo": seo,
+                },
+                "$addToSet": {"pipeline_metadata.steps_completed": DocumentModel.STEP_AI_ENRICHMENT},
+                "$push": {"pipeline_metadata.steps_log": step_log_entry},
+            }
+        )
+
+        if result.matched_count == 0:
+            LOGGER.warning("Document not found for AI enrichment: internal_id=%s", internal_id)
+            return False
+
+        LOGGER.info("Document updated with AI content: internal_id=%s", internal_id)
+        return True
+
 
     def insert(self) -> str:
         """Insert document into MongoDB and return internal_id."""
