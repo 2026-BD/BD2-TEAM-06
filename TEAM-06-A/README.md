@@ -38,6 +38,8 @@ TEAM-06-A/
 		data/
 	frontend/
 		src/
+			components/
+           		ContentGenerator.tsx
 ```
 
 ## Avvio locale
@@ -159,10 +161,13 @@ Nel frontend (`frontend/src/App.tsx`) l'upload mostra un popup con:
 
 ### 5. Arricchimento Testuale AI
 
-- Per ogni prodotto con stato `CLEANED`, è possibile avviare la generazione automatica di contenuto testuale tramite il modello Gemini.
-- L'endpoint `POST /api/generate-content` riceve l'`internal_id` del prodotto, recupera i `processed_data` dal database e costruisce un prompt contestuale.
+- Per ogni prodotto con stato `CLEANED`, è possibile avviare la generazione automatica di contenuto testuale tramite la vista 'Content' nel frontend.
+- Il componente `ContentGenerator` mostra il catalogo dei prodotti con ricerca testuale e filtri per categoria. I prodotti con contenuto già generato mostrano un badge verde e caricano automaticamente il contenuto salvato al click, senza dover rigenerare.
+- L'endpoint `POST /api/generate-content` riceve l'`internal_id` del prodotto, recupera i `processed_data` dal database e costruisce un prompt contestuale per Gemini.
 - Gemini genera titolo commerciale, descrizione breve, articolo completo e metadati SEO (meta description e keywords).
 - Il contenuto generato viene salvato nel campo `ai_generated_content` del documento MongoDB e lo step `AI_ENRICHMENT` viene tracciato in `pipeline_metadata`.
+- L'endpoint `GET /api/product-content/<internal_id>` permette di recuperare il contenuto AI già salvato senza rigenerarlo.
+- Il pulsante 'Rigenera' consente di sovrascrivere il contenuto esistente aggiornando sia il database che la UI in tempo reale.
 
 ## Vincoli implementati
 
@@ -173,6 +178,7 @@ Nel frontend (`frontend/src/App.tsx`) l'upload mostra un popup con:
 - Salvataggio raw: `backend/uploads/raw`
 - Output normalizzato: `backend/uploads/cleaned`
 - Rinomina: timestamp al momento dell'upload
+- Modello AI: `gemini-3.1-flash-lite-preview` tramite il pacchetto `google-genai` (limite piano gratuito: 500 richieste/giorno, 15 richieste/minuto)
 
 ## Test feed (successo/fallimento)
 
@@ -194,10 +200,13 @@ Nel frontend (`frontend/src/App.tsx`) l'upload mostra un popup con:
     * Clicca su **"✨ Genera Sintesi e Salva in DB"** e attendi l'elaborazione di Gemini.
     * Verifica la comparsa della spunta **"✓ Salvato su MongoDB"** e del badge verde sul prodotto nel carosello.
     * (Opzionale) Verifica su **MongoDB Compass** l'aggiornamento dei campi `reviews` e `reviews_summary` per quel prodotto.
-5. **Test Arricchimento Testuale AI:** chiama l'endpoint con un `internal_id` valido:
-    * `POST http://localhost:3001/api/generate-content` con body `{"internal_id": "<id>"}`
-    * Verifica su MongoDB Compass l'aggiornamento dei campi `title`, `short_description`, `full_text` e `seo` nel documento.
-    * Verifica la presenza dello step `AI_ENRICHMENT` in `pipeline_metadata.steps_completed`.
+5. **Test Arricchimento Testuale AI:** Naviga nella vista **'Content'**.
+    * Seleziona un prodotto dal carosello (usa ricerca o filtri categoria).
+    * Clicca **'✨ Genera Contenuto AI'** e attendi la risposta di Gemini.
+    * Verifica la comparsa di titolo, descrizione breve, testo completo e sezione SEO.
+    * Verifica la comparsa del badge verde sul prodotto nel carosello e del segno **'Salvato su MongoDB'**.
+    * Clicca su un altro prodotto con badge verde e verifica che il contenuto compaia automaticamente senza rigenarare.
+    * (Opzionale) Verifica su **MongoDB Compass** l'aggiornamento dei campi `title`, `short_description`, `full_text` e `seo` e la presenza dello step `AI_ENRICHMENT` in `pipeline_metadata.steps_completed`.
 	
 ## Esecuzione script normalizzazione
 
