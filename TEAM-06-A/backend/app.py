@@ -1,6 +1,7 @@
 import os
 import logging
-import google.generativeai as genai
+from xmlrpc import client
+from google import genai
 
 from pathlib import Path
 from config import load_backend_env
@@ -193,9 +194,8 @@ def summarize_reviews():
         if not api_key:
             return jsonify({"error": "Chiave API Gemini mancante nel file .env"}), 500
 
-        genai.configure(api_key=api_key)
-        model = genai.GenerativeModel('gemini-2.5-flash')
-        response = model.generate_content(prompt)
+        client = genai.Client(api_key=api_key)
+        response = client.models.generate_content(model='gemini-3.1-flash-lite-preview', contents=prompt)
         
         summary_text = response.text.strip()
         success = DocumentModel.update_ai_reviews_and_summary(
@@ -253,9 +253,8 @@ def generate_content():
         if not api_key:
             return jsonify({"error": "Chiave API Gemini mancante nel file .env"}), 500
 
-        genai.configure(api_key=api_key)
-        model = genai.GenerativeModel('gemini-2.5-flash')
-        response = model.generate_content(prompt)
+        client = genai.Client(api_key=api_key)
+        response = client.models.generate_content(model='gemini-3.1-flash-lite-preview', contents=prompt)
 
         import json as json_lib
         raw = response.text.strip()
@@ -290,6 +289,18 @@ def generate_content():
         logger.exception(f"Errore generazione contenuto AI: {str(e)}")
         return jsonify({"error": "Errore durante la generazione del contenuto."}), 500
 
+@app.route('/api/product-content/<internal_id>', methods=['GET'])
+def get_product_content(internal_id):
+    product = DocumentModel.get_ai_content(internal_id)
+    if not product:
+        return jsonify({"error": "Prodotto non trovato"}), 404
+    ai = product.get("ai_generated_content", {})
+    return jsonify({
+        "title": ai.get("title", ""),
+        "short_description": ai.get("short_description", ""),
+        "full_text": ai.get("full_text", ""),
+        "seo": ai.get("seo", {}),
+    }), 200
 
 if __name__ == '__main__':
     logging.basicConfig(level=getattr(logging, LOG_LEVEL, logging.INFO), format='%(asctime)s %(levelname)s %(name)s - %(message)s')

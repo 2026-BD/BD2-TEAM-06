@@ -128,7 +128,8 @@ class DocumentModel:
                 "processed_data.categoryName": 1,
                 "processed_data.productImage": 1, 
                 "ai_generated_content.reviews": 1,         
-                "ai_generated_content.reviews_summary": 1
+                "ai_generated_content.reviews_summary": 1,
+                "ai_generated_content.title": 1
             }
         ).limit(limit)
         return list(cursor)
@@ -149,6 +150,20 @@ class DocumentModel:
             }
         )
 
+    @staticmethod
+    def get_ai_content(internal_id: str) -> dict | None:
+        """Fetch ai_generated_content of a single product by internal_id."""
+        collection = DocumentModel.get_collection()
+        return collection.find_one(
+            {"internal_id": internal_id},
+            {
+                "_id": 0,
+                "ai_generated_content.title": 1,
+                "ai_generated_content.short_description": 1,
+                "ai_generated_content.full_text": 1,
+                "ai_generated_content.seo": 1,
+            }
+        )
 
     @staticmethod
     def update_ai_reviews_and_summary(
