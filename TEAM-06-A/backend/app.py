@@ -246,7 +246,8 @@ def generate_content():
             f"- short_description: descrizione breve persuasiva (2-3 frasi)\n"
             f"- full_text: articolo completo stile blog (min 100 parole)\n"
             f"- meta_description: meta description SEO (max 155 caratteri)\n"
-            f"- meta_keywords: keywords SEO separate da virgola (max 6 keywords)"
+            f"- meta_keywords: keywords SEO separate da virgola (max 6 keywords)\n"
+            f"\nImportante: non usare mai placeholder come [Nome Negozio], [Brand], [URL] o testo tra parentesi quadre. Scrivi contenuto direttamente pubblicabile.\n"
         )
 
         api_key = os.environ.get("GEMINI_API_KEY")

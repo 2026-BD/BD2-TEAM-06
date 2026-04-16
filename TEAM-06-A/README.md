@@ -164,6 +164,7 @@ Nel frontend (`frontend/src/App.tsx`) l'upload mostra un popup con:
 - Per ogni prodotto con stato `CLEANED`, è possibile avviare la generazione automatica di contenuto testuale tramite la vista 'Content' nel frontend.
 - Il componente `ContentGenerator` mostra il catalogo dei prodotti con ricerca testuale e filtri per categoria. I prodotti con contenuto già generato mostrano un badge verde e caricano automaticamente il contenuto salvato al click, senza dover rigenerare.
 - L'endpoint `POST /api/generate-content` riceve l'`internal_id` del prodotto, recupera i `processed_data` dal database e costruisce un prompt contestuale per Gemini.
+- Il prompt include un'istruzione esplicita per evitare placeholder generici come [Nome Negozio] o [Brand], garantendo contenuto direttamente pubblicabile.
 - Gemini genera titolo commerciale, descrizione breve, articolo completo e metadati SEO (meta description e keywords).
 - Il contenuto generato viene salvato nel campo `ai_generated_content` del documento MongoDB e lo step `AI_ENRICHMENT` viene tracciato in `pipeline_metadata`.
 - L'endpoint `GET /api/product-content/<internal_id>` permette di recuperare il contenuto AI già salvato senza rigenerarlo.
