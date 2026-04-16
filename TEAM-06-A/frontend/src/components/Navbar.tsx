@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 
-const navItems = ['Reviews', 'Upload', 'Support']
+const navItems = ['Reviews', 'Upload', 'Content', 'Support']
 
 const mobileNavItems = [
   {
@@ -20,6 +20,15 @@ const mobileNavItems = [
         <path d="M12 16V7" />
         <path d="m8.5 10.5 3.5-3.5 3.5 3.5" />
         <rect x="4" y="16" width="16" height="4" rx="2" />
+      </svg>
+    ),
+  },
+  {
+    label: 'Content',
+    icon: (
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+        <path d="M15 3l6 6-9 9H9v-3l9-9Z" />
       </svg>
     ),
   },
