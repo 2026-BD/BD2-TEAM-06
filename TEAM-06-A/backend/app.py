@@ -1,6 +1,7 @@
 import os
 import logging
-import google.generativeai as genai
+from xmlrpc import client
+from google import genai
 
 from pathlib import Path
 from config import load_backend_env
@@ -193,9 +194,8 @@ def summarize_reviews():
         if not api_key:
             return jsonify({"error": "Chiave API Gemini mancante nel file .env"}), 500
 
-        genai.configure(api_key=api_key)
-        model = genai.GenerativeModel('gemini-2.5-flash')
-        response = model.generate_content(prompt)
+        client = genai.Client(api_key=api_key)
+        response = client.models.generate_content(model='gemini-3.1-flash-lite-preview', contents=prompt)
         
         summary_text = response.text.strip()
         success = DocumentModel.update_ai_reviews_and_summary(
@@ -246,16 +246,16 @@ def generate_content():
             f"- short_description: descrizione breve persuasiva (2-3 frasi)\n"
             f"- full_text: articolo completo stile blog (min 100 parole)\n"
             f"- meta_description: meta description SEO (max 155 caratteri)\n"
-            f"- meta_keywords: keywords SEO separate da virgola (max 6 keywords)"
+            f"- meta_keywords: keywords SEO separate da virgola (max 6 keywords)\n"
+            f"\nImportante: non usare mai placeholder come [Nome Negozio], [Brand], [URL] o testo tra parentesi quadre. Scrivi contenuto direttamente pubblicabile.\n"
         )
 
         api_key = os.environ.get("GEMINI_API_KEY")
         if not api_key:
             return jsonify({"error": "Chiave API Gemini mancante nel file .env"}), 500
 
-        genai.configure(api_key=api_key)
-        model = genai.GenerativeModel('gemini-2.5-flash')
-        response = model.generate_content(prompt)
+        client = genai.Client(api_key=api_key)
+        response = client.models.generate_content(model='gemini-3.1-flash-lite-preview', contents=prompt)
 
         import json as json_lib
         raw = response.text.strip()
@@ -290,6 +290,18 @@ def generate_content():
         logger.exception(f"Errore generazione contenuto AI: {str(e)}")
         return jsonify({"error": "Errore durante la generazione del contenuto."}), 500
 
+@app.route('/api/product-content/<internal_id>', methods=['GET'])
+def get_product_content(internal_id):
+    product = DocumentModel.get_ai_content(internal_id)
+    if not product:
+        return jsonify({"error": "Prodotto non trovato"}), 404
+    ai = product.get("ai_generated_content", {})
+    return jsonify({
+        "title": ai.get("title", ""),
+        "short_description": ai.get("short_description", ""),
+        "full_text": ai.get("full_text", ""),
+        "seo": ai.get("seo", {}),
+    }), 200
 
 if __name__ == '__main__':
     logging.basicConfig(level=getattr(logging, LOG_LEVEL, logging.INFO), format='%(asctime)s %(levelname)s %(name)s - %(message)s')

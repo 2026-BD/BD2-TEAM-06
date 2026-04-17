@@ -249,19 +249,22 @@ export function ReviewSimulator() {
                         : 'border-transparent bg-white/60 hover:bg-white hover:border-black/10 shadow-sm'
                     }`}
                   >
-                    <div className="w-12 h-12 shrink-0 rounded-xl bg-gray-50 border border-black/5 overflow-hidden flex items-center justify-center relative">
-                      {prod.processed_data.productImage ? (
-                        <img src={prod.processed_data.productImage} alt="prodotto" className="w-full h-full object-cover" />
-                      ) : (
-                        <span className="text-xl opacity-50">📦</span>
-                      )}
+                      <div className="relative shrink-0">
+                      <div className="w-12 h-12 rounded-xl bg-gray-50 border border-black/5 overflow-hidden flex items-center justify-center">
+                        {prod.processed_data.productImage ? (
+                          <img src={prod.processed_data.productImage} alt="prodotto" className="w-full h-full object-cover" />
+                        ) : (
+                          <span className="text-xl opacity-50">📦</span>
+                        )}
+                      </div>
                       {hasAIData && (
-                         <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                           <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 border-2 border-white"></span>
-                         </span>
+                        <span className="absolute -top-1 -right-1 flex h-3 w-3">
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                          <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 border-2 border-white"></span>
+                        </span>
                       )}
                     </div>
+
                     <div className="overflow-hidden">
                       <p className="text-xs font-semibold text-gray-900 truncate">{prod.processed_data.productName}</p>
                       <p className="text-[10px] text-gray-500 truncate mt-0.5">{prod.processed_data.categoryName}</p>

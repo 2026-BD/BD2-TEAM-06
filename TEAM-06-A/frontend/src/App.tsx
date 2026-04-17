@@ -4,6 +4,7 @@ import { FileUploadCard } from './components/FileUploadCard'
 import { Navbar } from './components/Navbar'
 import { PrimaryButton } from './components/PrimaryButton'
 import { ReviewSimulator } from './components/ReviewSimulator'
+import { ContentGenerator } from './components/ContentGenerator'
 
 type UploadSummary = {
   ingestedDocCount: number
@@ -415,6 +416,19 @@ function App() {
                 exit={{ opacity: 0, x: -20 }}
               >
                 <ReviewSimulator />
+              </motion.div>
+            )}
+
+            {/* --- PAGINA 3: CONTENT --- */}
+            {currentRoute === 'Content' && (
+              <motion.div
+                key="content"
+                className="flex w-full justify-center"
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+              >
+                <ContentGenerator />
               </motion.div>
             )}
 
