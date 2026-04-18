@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<catalog>
+    <product>
+        <productId>1001</productId>
+        <EAN>8000000001001</EAN>
+        <productName>Whey Protein Isolate 100%</productName>
+        <brand>OptimumNutrition</brand>
+        <categoryName>Nutrizione</categoryName>
+        <price>35.99</price>
+        <productImage>http://img.com/whey.jpg</productImage>
+        <deepLink>http://mybody.it/aff/1001</deepLink>
+        <productDescription>Proteine del siero del latte isolate ad alto assorbimento.</productDescription>
+        <formato>Polvere</formato>
+        <gusto>Cioccolato</gusto>
+        <peso_netto_grammi>1000</peso_netto_grammi>
+        <allergeni>Lattosio|Soia</allergeni>
+        <senza_glutine>TRUE</senza_glutine>
+    </product>
+
+    <product>
+        <productId>1002</productId>
+        <EAN>8000000001002</EAN>
+        <productName>MultiVit Essential</productName>
+        <brand>Swisse</brand>
+        <categoryName>Nutrizione</categoryName>
+        <price>19.50</price>
+        <productImage>http://img.com/vit.jpg</productImage>
+        <deepLink>http://mybody.it/aff/1002</deepLink>
+        <productDescription>Complesso multivitaminico giornaliero per il supporto energetico.</productDescription>
+        <formato>Compresse</formato>
+        <gusto>Neutro</gusto>
+        <peso_netto_grammi>150</peso_netto_grammi>
+        <vegano>TRUE</vegano>
+        <senza_glutine>TRUE</senza_glutine>
+    </product>
+
+    <product>
+        <productId>2001</productId>
+        <EAN>8000000002001</EAN>
+        <productName>Manubrio Esagonale in Ghisa</productName>
+        <brand>FitnessGear</brand>
+        <categoryName>Esercizio fisico e fitness</categoryName>
+        <price>45.00</price>
+        <productImage>http://img.com/manubrio.jpg</productImage>
+        <deepLink>http://mybody.it/aff/2001</deepLink>
+        <productDescription>Manubrio esagonale anti-rotolamento con impugnatura ergonomica.</productDescription>
+        <tipo_attrezzo>Manubrio</tipo_attrezzo>
+        <materiale>Ghisa</materiale>
+        <peso_kg>10.0</peso_kg>
+        <dimensioni_cm>100x15</dimensioni_cm>
+        <tipologia_allenamento>Forza|Ipertrofia</tipologia_allenamento>
+    </product>
+
+    <product>
+        <productId>2002</productId>
+        <EAN>8000000002002</EAN>
+        <productName>Tappetino Yoga Antiscivolo</productName>
+        <brand>YogiPro</brand>
+        <categoryName>Esercizio fisico e fitness</categoryName>
+        <price>22.90</price>
+        <productImage>http://img.com/mat.jpg</productImage>
+        <deepLink>http://mybody.it/aff/2002</deepLink>
+        <productDescription>Tappetino in TPE ecologico ideale per yoga e pilates.</productDescription>
+        <tipo_attrezzo>Tappetino</tipo_attrezzo>
+        <materiale>TPE</materiale>
+        <dimensioni_cm>183x61</dimensioni_cm>
+        <tipologia_allenamento>Yoga|Pilates</tipologia_allenamento>
+    </product>
+
+    <product>
+        <productId>3001</productId>
+        <EAN>8000000003001</EAN>
+        <productName>Gel Aloe Vera Lenitivo</productName>
+        <brand>NaturaBio</brand>
+        <categoryName>Cura del corpo</categoryName>
+        <price>12.99</price>
+        <productImage>http://img.com/aloe.jpg</productImage>
+        <deepLink>http://mybody.it/aff/3001</deepLink>
+        <productDescription>Gel puro di aloe vera per rinfrescare e idratare la pelle.</productDescription>
+        <zona_applicazione>Corpo</zona_applicazione>
+        <tipo_pelle_consigliata>Tutti</tipo_pelle_consigliata>
+        <volume_ml>200</volume_ml>
+        <ingredienti_chiave>Aloe Vera</ingredienti_chiave>
+        <bio_certificato>TRUE</bio_certificato>
+    </product>
+
+    <product>
+        <productId>3002</productId>
+        <EAN>8000000003002</EAN>
+        <productName>Olio Massaggio Muscolare</productName>
+        <brand>Weleda</brand>
+        <categoryName>Cura del corpo</categoryName>
+        <price>16.50</price>
+        <productImage>http://img.com/olio.jpg</productImage>
+        <deepLink>http://mybody.it/aff/3002</deepLink>
+        <productDescription>Olio all'arnica per il recupero muscolare post allenamento.</productDescription>
+        <zona_applicazione>Corpo|Gambe</zona_applicazione>
+        <tipo_pelle_consigliata>Secca</tipo_pelle_consigliata>
+        <volume_ml>100</volume_ml>
+        <ingredienti_chiave>Arnica|Olio di Girasole</ingredienti_chiave>
+        <bio_certificato>TRUE</bio_certificato>
+    </product>
+</catalog>

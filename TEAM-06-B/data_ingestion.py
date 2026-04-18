@@ -1,5 +1,6 @@
 import csv
 import json
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from typing import Dict, Any, List
 
@@ -42,70 +43,84 @@ class DataNormalizer:
     def parse_boolean(bool_str: str) -> bool:
         return bool_str.strip().upper() == 'TRUE'
 
-
 class FeedParser:
     def __init__(self, file_path: str):
         self.file_path = file_path
 
+    def _map_to_product(self, row_dict: Dict[str, str]) -> Product:
+        price_float = DataNormalizer.clean_price(row_dict.get('price', ''))
+
+        product = Product(
+            product_id=row_dict.get('productId', '').strip(),
+            ean=row_dict.get('EAN', '').strip(),
+            product_name=row_dict.get('productName', '').strip(),
+            brand=row_dict.get('brand', '').strip(),
+            category_name=row_dict.get('categoryName', '').strip(),
+            price=price_float,
+            product_image=row_dict.get('productImage', '').strip(),
+            deep_link=row_dict.get('deepLink', '').strip(),
+            product_description=row_dict.get('productDescription', '').strip()
+        )
+
+        cat = product.category_name.lower()
+
+        if cat == 'nutrizione':
+            product.custom_attributes = {
+                "formato": row_dict.get('formato', '').strip(),
+                "gusto": row_dict.get('gusto', '').strip(),
+                "peso_netto_grammi": row_dict.get('peso_netto_grammi', '').strip(),
+                "allergeni": DataNormalizer.parse_array(row_dict.get('allergeni', '')),
+                "vegano": DataNormalizer.parse_boolean(row_dict.get('vegano', '')),
+                "senza_glutine": DataNormalizer.parse_boolean(row_dict.get('senza_glutine', ''))
+            }
+        elif cat == 'esercizio fisico e fitness':
+            product.custom_attributes = {
+                "tipo_attrezzo": row_dict.get('tipo_attrezzo', '').strip(),
+                "materiale": row_dict.get('materiale', '').strip(),
+                "peso_kg": row_dict.get('peso_kg', '').strip(),
+                "dimensioni_cm": row_dict.get('dimensioni_cm', '').strip(),
+                "tipologia_allenamento": DataNormalizer.parse_array(row_dict.get('tipologia_allenamento', ''))
+            }
+        elif cat == 'cura del corpo':
+            product.custom_attributes = {
+                "zona_applicazione": DataNormalizer.parse_array(row_dict.get('zona_applicazione', '')),
+                "tipo_pelle_consigliata": row_dict.get('tipo_pelle_consigliata', '').strip(),
+                "volume_ml": row_dict.get('volume_ml', '').strip(),
+                "ingredienti_chiave": DataNormalizer.parse_array(row_dict.get('ingredienti_chiave', '')),
+                "bio_certificato": DataNormalizer.parse_boolean(row_dict.get('bio_certificato', ''))
+            }
+
+        # Rimuove le chiavi vuote
+        product.custom_attributes = {k: v for k, v in product.custom_attributes.items() if v not in ('', [], False)}
+
+        return product
+
     def process_csv(self) -> List[Product]:
         products = []
-
         with open(self.file_path, mode='r', encoding='utf-8') as file:
             reader = csv.DictReader(file, delimiter=';')
-
             for row in reader:
-                price_float = DataNormalizer.clean_price(row.get('price', ''))
+                products.append(self._map_to_product(row))
+        return products
 
-                product = Product(
-                    product_id=row.get('productId', '').strip(),
-                    ean=row.get('EAN', '').strip(),
-                    product_name=row.get('productName', '').strip(),
-                    brand=row.get('brand', '').strip(),
-                    category_name=row.get('categoryName', '').strip(),
-                    price=price_float,
-                    product_image=row.get('productImage', '').strip(),
-                    deep_link=row.get('deepLink', '').strip(),
-                    product_description=row.get('productDescription', '').strip()
-                )
+    def process_xml(self) -> List[Product]:
+        products = []
+        tree = ET.parse(self.file_path)
+        root = tree.getroot()
 
-                cat = product.category_name.lower()
-
-                if cat == 'nutrizione':
-                    product.custom_attributes = {
-                        "formato": row.get('formato', '').strip(),
-                        "gusto": row.get('gusto', '').strip(),
-                        "peso_netto_grammi": row.get('peso_netto_grammi', '').strip(),
-                        "allergeni": DataNormalizer.parse_array(row.get('allergeni', '')),
-                        "vegano": DataNormalizer.parse_boolean(row.get('vegano', '')),
-                        "senza_glutine": DataNormalizer.parse_boolean(row.get('senza_glutine', ''))
-                    }
-                elif cat == 'esercizio fisico e fitness':
-                    product.custom_attributes = {
-                        "tipo_attrezzo": row.get('tipo_attrezzo', '').strip(),
-                        "materiale": row.get('materiale', '').strip(),
-                        "peso_kg": row.get('peso_kg', '').strip(),
-                        "dimensioni_cm": row.get('dimensioni_cm', '').strip(),
-                        "tipologia_allenamento": DataNormalizer.parse_array(row.get('tipologia_allenamento', ''))
-                    }
-                elif cat == 'cura del corpo':
-                    product.custom_attributes = {
-                        "zona_applicazione": DataNormalizer.parse_array(row.get('zona_applicazione', '')),
-                        "tipo_pelle_consigliata": row.get('tipo_pelle_consigliata', '').strip(),
-                        "volume_ml": row.get('volume_ml', '').strip(),
-                        "ingredienti_chiave": DataNormalizer.parse_array(row.get('ingredienti_chiave', '')),
-                        "bio_certificato": DataNormalizer.parse_boolean(row.get('bio_certificato', ''))
-                    }
-
-                product.custom_attributes = {k: v for k, v in product.custom_attributes.items() if
-                                             v not in ('', [], False)}
-
-                products.append(product)
+        for item in root.findall('.//product'):
+            row_dict = {child.tag: (child.text or "") for child in item}
+            products.append(self._map_to_product(row_dict))
 
         return products
 
 if __name__ == "__main__":
-    parser = FeedParser('data/feed_test_mybody.csv')
-    parsed_products = parser.process_csv()
+    print("Lettura file CSV")
+    csv_parser = FeedParser('data/feed_test_mybody.csv')
+    for p in csv_parser.process_csv()[:1]:  # Stampo solo il primo per brevità
+        print(json.dumps(p.to_json(), indent=2, ensure_ascii=False))
 
-    for p in parsed_products:
+    print("\nLettura file xml")
+    xml_parser = FeedParser('data/feed_test_mybody.xml')
+    for p in xml_parser.process_xml():
         print(json.dumps(p.to_json(), indent=2, ensure_ascii=False))
