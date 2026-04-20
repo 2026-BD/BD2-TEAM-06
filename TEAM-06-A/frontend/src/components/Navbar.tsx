@@ -1,18 +1,9 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 
-const navItems = ['Reviews', 'Upload', 'Content', 'Support']
+const navItems = ['Upload', 'Reviews', 'Content', 'Dashboard']
 
 const mobileNavItems = [
-  {
-    label: 'Reviews',
-    icon: (
-      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
-        <rect x="3" y="4" width="18" height="16" rx="3" />
-        <path d="M7 9h10M7 14h6" />
-      </svg>
-    ),
-  },
   {
     label: 'Upload',
     icon: (
@@ -24,21 +15,32 @@ const mobileNavItems = [
     ),
   },
   {
-    label: 'Content',
+    label: 'Reviews',
     icon: (
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
-        <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-        <path d="M15 3l6 6-9 9H9v-3l9-9Z" />
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        <path d="M12 7v4" />
+        <path d="M12 11h.01" />
       </svg>
     ),
   },
   {
-    label: 'Support',
+    label: 'Content',
     icon: (
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M9.3 9a2.7 2.7 0 1 1 4.67 1.87c-.93.93-1.97 1.55-1.97 2.63" />
-        <circle cx="12" cy="17" r=".8" fill="currentColor" stroke="none" />
+        <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+        <path d="M18.375 2.625a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4Z" />
+      </svg>
+    ),
+  },
+  {
+    label: 'Dashboard',
+    icon: (
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <rect x="3" y="3" width="7" height="7" />
+        <rect x="14" y="3" width="7" height="7" />
+        <rect x="14" y="14" width="7" height="7" />
+        <rect x="3" y="14" width="7" height="7" />
       </svg>
     ),
   },
@@ -54,6 +56,7 @@ export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
 
   return (
     <>
+      {/* DESKTOP NAVBAR */}
       <motion.header
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -73,8 +76,10 @@ export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
               <li key={item}>
                 <button
                   onClick={() => onNavigate(item)}
-                  className={`text-sm transition-colors duration-300 ${
-                    currentRoute === item ? 'text-accent font-medium' : 'text-black/65 hover:text-black'
+                  className={`text-sm transition-all duration-300 px-3 py-1.5 rounded-xl ${
+                    currentRoute === item 
+                      ? 'text-indigo-600 bg-indigo-50 font-bold' 
+                      : 'text-black/65 hover:text-black hover:bg-black/5'
                   }`}
                 >
                   {item}
@@ -85,6 +90,7 @@ export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
         </nav>
       </motion.header>
 
+      {/* MOBILE NAVBAR */}
       <motion.header
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
@@ -97,34 +103,26 @@ export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
               <span className="grid h-9 w-9 place-items-center rounded-2xl bg-black text-sm font-semibold text-white">
                 F
               </span>
-              <span className="text-sm font-semibold tracking-tight text-black sm:text-base">Flowspace</span>
+              <span className="text-sm font-semibold tracking-tight text-black">Flowspace</span>
             </div>
 
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="grid h-9 w-9 place-items-center rounded-xl border border-black/10 bg-white/80 text-black transition-colors duration-300 active:bg-black/5"
-              aria-label={mobileMenuOpen ? 'Chiudi menu mobile' : 'Apri menu mobile'}
-              aria-expanded={mobileMenuOpen}
+              className="grid h-9 w-9 place-items-center rounded-xl border border-black/10 bg-white/80 text-black shadow-sm active:scale-95 transition-all"
             >
               <span className="relative block h-4 w-4">
                 <motion.span
                   className="absolute left-0 top-1/2 h-[1.6px] w-4 -translate-y-1/2 rounded-full bg-current"
-                  initial={false}
                   animate={mobileMenuOpen ? { y: 0, rotate: 45 } : { y: -4.5, rotate: 0 }}
-                  transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
                 />
                 <motion.span
                   className="absolute left-0 top-1/2 h-[1.6px] w-4 -translate-y-1/2 rounded-full bg-current"
-                  initial={false}
-                  animate={mobileMenuOpen ? { opacity: 0, scaleX: 0.35 } : { opacity: 1, scaleX: 1 }}
-                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                  animate={mobileMenuOpen ? { opacity: 0 } : { opacity: 1 }}
                 />
                 <motion.span
                   className="absolute left-0 top-1/2 h-[1.6px] w-4 -translate-y-1/2 rounded-full bg-current"
-                  initial={false}
                   animate={mobileMenuOpen ? { y: 0, rotate: -45 } : { y: 4.5, rotate: 0 }}
-                  transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
                 />
               </span>
             </button>
@@ -133,27 +131,29 @@ export function Navbar({ currentRoute, onNavigate }: NavbarProps) {
           <AnimatePresence>
             {mobileMenuOpen && (
               <motion.div
-                initial={{ opacity: 0, height: 0, y: 8 }}
-                animate={{ opacity: 1, height: 'auto', y: 0 }}
-                exit={{ opacity: 0, height: 0, y: 8 }}
-                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
                 className="overflow-hidden"
               >
-                <ul className="mt-3 grid grid-cols-3 gap-2 border-t border-black/10 pt-3">
+                {}
+                <ul className="mt-3 grid grid-cols-4 gap-1 border-t border-black/10 pt-3">
                   {mobileNavItems.map((item) => (
                     <li key={item.label}>
                       <button
                         type="button"
                         onClick={() => {
                           onNavigate(item.label);
-                          setMobileMenuOpen(false); // Chiude il menu dopo il click
+                          setMobileMenuOpen(false);
                         }}
-                        className={`flex w-full flex-col items-center justify-center rounded-2xl px-2 py-2 transition-colors duration-300 active:bg-black/5 ${
-                          currentRoute === item.label ? 'text-black font-semibold' : 'text-black/75'
+                        className={`flex w-full flex-col items-center justify-center rounded-2xl py-2 transition-all ${
+                          currentRoute === item.label 
+                            ? 'bg-indigo-50 text-indigo-600 font-bold' 
+                            : 'text-black/60 active:bg-black/5'
                         }`}
                       >
                         <span>{item.icon}</span>
-                        <span className="mt-1 text-[11px] font-medium tracking-tight">
+                        <span className="mt-1 text-[9px] font-bold uppercase tracking-tighter">
                           {item.label}
                         </span>
                       </button>

@@ -303,6 +303,68 @@ def get_product_content(internal_id):
         "seo": ai.get("seo", {}),
     }), 200
 
+@app.route('/api/generate-product-image', methods=['POST'])
+def generate_product_image():
+    """
+    Endpoint per il recupero/generazione di immagini tramite AI.
+    """
+    try:
+        data = request.json
+        internal_id = data.get('internal_id')
+        
+        if not internal_id:
+            return jsonify({"error": "internal_id mancante."}), 400
+
+        # Recuperiamo i dati del prodotto dal DB
+        product = DocumentModel.get_product_for_enrichment(internal_id)
+        if not product:
+            return jsonify({"error": "Prodotto non trovato."}), 404
+
+        processed = product.get("processed_data", {})
+        product_name = processed.get("productName", "")
+        category = processed.get("categoryName", "N/A")
+        
+        # 1. Prompt Engineering: Chiediamo a Gemini di descrivere l'immagine ideale
+        prompt_image = (
+            f"Descrivi in una sola riga in inglese un'immagine pubblicitaria professionale "
+            f"per il prodotto '{product_name}' nella categoria '{category}'. "
+            f"Stile: studio photography, clean background, 4k."
+        )
+
+        api_key = os.environ.get("GEMINI_API_KEY")
+        if not api_key:
+            return jsonify({"error": "Chiave API Gemini mancante nel file .env"}), 500
+
+        # Per ora simuliamo il link dell'immagine generata (o usiamo un placeholder)
+        # Nota: Se hai accesso a Imagen 3 via SDK GenAI, qui andrebbe il metodo di generazione.
+        # In alternativa, usiamo un servizio di placeholder dinamico basato sui dati reali.
+        
+        generated_url = f"https://placehold.co/600x400/000000/FFFFFF/png?text={product_name.replace(' ', '+')}"
+        
+        # Costruiamo l'oggetto immagine
+        image_obj = {
+            "url": generated_url,
+            "source": "AI_GENERATED",
+            "alt_text": f"Rappresentazione AI di {product_name}",
+            "created_at": "2026-04-13" # Puoi usare datetime.now()
+        }
+
+        # 2. Persistenza su MongoDB via DocumentModel
+        success = DocumentModel.update_ai_images(
+            internal_id=internal_id,
+            image_data=image_obj
+        )
+
+        if not success:
+            logger.warning("Impossibile salvare l'immagine per internal_id: %s", internal_id)
+            return jsonify({"error": "Errore nel salvataggio su database."}), 500
+
+        return jsonify(image_obj), 200
+
+    except Exception as e:
+        logger.exception(f"Errore generazione immagine: {str(e)}")
+        return jsonify({"error": "Errore interno durante l'elaborazione dell'immagine."}), 500
+
 if __name__ == '__main__':
     logging.basicConfig(level=getattr(logging, LOG_LEVEL, logging.INFO), format='%(asctime)s %(levelname)s %(name)s - %(message)s')
     initialize_database()
