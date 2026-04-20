@@ -1,3 +1,5 @@
+import pymongo
+import json
 import csv
 import json
 import xml.etree.ElementTree as ET
@@ -115,12 +117,51 @@ class FeedParser:
         return products
 
 if __name__ == "__main__":
-    print("Lettura file CSV")
+    print("--- FASE 1: ESTRAZIONE DATI ---")
+    
+    # 1. Estrai prodotti dal CSV (rimuoviamo il [:1] così li prende tutti)
+    print("Lettura file CSV...")
     csv_parser = FeedParser('data/feed_test_mybody.csv')
-    for p in csv_parser.process_csv()[:1]:  # Stampo solo il primo per brevità
-        print(json.dumps(p.to_json(), indent=2, ensure_ascii=False))
-
-    print("\nLettura file xml")
+    products_csv = csv_parser.process_csv()
+    
+    # 2. Estrai prodotti dall'XML
+    print("Lettura file XML...")
     xml_parser = FeedParser('data/feed_test_mybody.xml')
-    for p in xml_parser.process_xml():
-        print(json.dumps(p.to_json(), indent=2, ensure_ascii=False))
+    products_xml = xml_parser.process_xml()
+    
+    # 3. Uniamo le due liste
+    tutti_i_prodotti = products_csv + products_xml
+    print(f"Letti in totale {len(tutti_i_prodotti)} prodotti dai file.")
+
+    # Trasformiamo in dizionari (formato compatibile con MongoDB)
+    documenti_da_inserire = [p.to_json() for p in tutti_i_prodotti]
+
+    print("\n--- FASE 2: SALVATAGGIO SU MONGODB ---")
+    if documenti_da_inserire:
+        # Carica la configurazione
+        with open('config.json', 'r') as config_file:
+            config = json.load(config_file)
+
+        # Connessione al DB
+        print("Connessione a MongoDB in corso...")
+        client = pymongo.MongoClient(config['mongodb_uri'])
+        db = client[config['database_name']]
+        collection = db[config['collection_name']]
+
+        # Pulizia test precedenti (opzionale ma consigliato per evitare doppioni a ogni test)
+        collection.delete_many({}) 
+        
+        # Inserimento massivo
+        risultato = collection.insert_many(documenti_da_inserire)
+        print(f" SUCCESSO: Inseriti {len(risultato.inserted_ids)} prodotti nel database '{config['database_name']}'!")
+    else:
+        print(" Nessun prodotto trovato da inserire.")
+
+
+
+
+
+
+
+
+
