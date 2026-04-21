@@ -170,6 +170,20 @@ Nel frontend (`frontend/src/App.tsx`) l'upload mostra un popup con:
 - L'endpoint `GET /api/product-content/<internal_id>` permette di recuperare il contenuto AI già salvato senza rigenerarlo.
 - Il pulsante 'Rigenera' consente di sovrascrivere il contenuto esistente aggiornando sia il database che la UI in tempo reale.
 
+### 6. Orchestrazione Export CMS (Requisiti 8/9/10)
+
+- `GET /api/cms/export/<internal_id>` costruisce l'oggetto JSON finale per il CMS, includendo:
+  - `processed_data`
+  - `ai_generated_content`
+  - `pipeline_metadata`
+  - `wordpress_payload` pronto per import automatico su WordPress (`title`, `slug`, `content`, `excerpt`, `categories`, `tags`, `meta`)
+- `GET /api/cms/export-ready?limit=20` restituisce l'elenco dei prodotti già pronti per export (stato `CLEANED` con contenuto AI valorizzato).
+- `POST /api/cms/wordpress-sync/<internal_id>` aggiorna lo stato di sincronizzazione WordPress (`synced`, `wp_post_id`, eventuale `error`).
+- Tracciabilità minima backend:
+  - step `CMS_EXPORT` registrato in `pipeline_metadata.steps_log` quando viene preparato l'output CMS;
+  - step `WP_SYNC` registrato a ogni tentativo di sincronizzazione;
+  - aggiornamento continuo di `pipeline_metadata.wp_sync` (`synced`, `last_attempt`, `wp_post_id`).
+
 ## Vincoli implementati
 
 - Formati supportati: solo CSV e XML

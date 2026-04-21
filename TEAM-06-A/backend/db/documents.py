@@ -24,6 +24,8 @@ class DocumentModel:
     STEP_CLEANING = "CLEANING"
     STEP_REVIEWS_SUMMARY = "REVIEWS_SUMMARY"
     STEP_AI_ENRICHMENT = "AI_ENRICHMENT"
+    STEP_CMS_EXPORT = "CMS_EXPORT"
+    STEP_WP_SYNC = "WP_SYNC"
     STATUS_DROPPED = "DROPPED"
     RAW_ID_CANDIDATES = (
         "productId",
@@ -164,6 +166,24 @@ class DocumentModel:
                 "ai_generated_content.seo": 1,
             }
         )
+
+    @staticmethod
+    def get_full_document(internal_id: str) -> dict[str, Any] | None:
+        collection = DocumentModel.get_collection()
+        return collection.find_one({"internal_id": internal_id}, {"_id": 0})
+
+    @staticmethod
+    def get_ready_for_cms_export(limit: int = 20) -> list[dict[str, Any]]:
+        collection = DocumentModel.get_collection()
+        cursor = collection.find(
+            {
+                "status": DocumentModel.STATUS_CLEANED,
+                "ai_generated_content.title": {"$ne": ""},
+                "ai_generated_content.full_text": {"$ne": ""},
+            },
+            {"_id": 0},
+        ).limit(limit)
+        return list(cursor)
 
     @staticmethod
     def update_ai_reviews_and_summary(
@@ -329,4 +349,72 @@ class DocumentModel:
             return False
 
         LOGGER.info("Document marked dropped after cleaning: internal_id=%s", internal_id)
+        return True
+
+    @staticmethod
+    def log_cms_export(internal_id: str, platform: str = "wordpress") -> bool:
+        collection = DocumentModel.get_collection()
+        now = datetime.utcnow()
+
+        step_log_entry = {
+            "step": DocumentModel.STEP_CMS_EXPORT,
+            "timestamp": now,
+            "status": "success",
+            "platform": platform,
+        }
+
+        result = collection.update_one(
+            {"internal_id": internal_id},
+            {
+                "$addToSet": {"pipeline_metadata.steps_completed": DocumentModel.STEP_CMS_EXPORT},
+                "$push": {"pipeline_metadata.steps_log": step_log_entry},
+                "$set": {
+                    "pipeline_metadata.wp_sync.last_attempt": now,
+                },
+            },
+        )
+
+        if result.matched_count == 0:
+            LOGGER.warning("Document not found for CMS export log: internal_id=%s", internal_id)
+            return False
+
+        return True
+
+    @staticmethod
+    def update_wp_sync_status(
+        internal_id: str,
+        synced: bool,
+        wp_post_id: int | None = None,
+        error: str | None = None,
+    ) -> bool:
+        collection = DocumentModel.get_collection()
+        now = datetime.utcnow()
+        step_status = "success" if synced else "failed"
+
+        step_log_entry = {
+            "step": DocumentModel.STEP_WP_SYNC,
+            "timestamp": now,
+            "status": step_status,
+            "wp_post_id": wp_post_id,
+        }
+        if error:
+            step_log_entry["reason"] = error
+
+        result = collection.update_one(
+            {"internal_id": internal_id},
+            {
+                "$set": {
+                    "pipeline_metadata.wp_sync.synced": synced,
+                    "pipeline_metadata.wp_sync.last_attempt": now,
+                    "pipeline_metadata.wp_sync.wp_post_id": wp_post_id,
+                },
+                "$addToSet": {"pipeline_metadata.steps_completed": DocumentModel.STEP_WP_SYNC},
+                "$push": {"pipeline_metadata.steps_log": step_log_entry},
+            },
+        )
+
+        if result.matched_count == 0:
+            LOGGER.warning("Document not found for WP sync update: internal_id=%s", internal_id)
+            return False
+
         return True

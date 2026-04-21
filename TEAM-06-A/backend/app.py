@@ -9,6 +9,7 @@ from config import get_env_bool, get_env_int, get_env_value
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 from data_cleaner import normalize_feed_file, parse_file_raw
+from cms_orchestrator import build_cms_export_object
 from db.documents import DocumentModel
 from db.mongo import initialize_database
 from review_simulator import generate_fake_reviews
@@ -302,6 +303,59 @@ def get_product_content(internal_id):
         "full_text": ai.get("full_text", ""),
         "seo": ai.get("seo", {}),
     }), 200
+
+
+@app.route('/api/cms/export/<internal_id>', methods=['GET'])
+def export_product_for_cms(internal_id):
+    document = DocumentModel.get_full_document(internal_id)
+    if not document:
+        return jsonify({"error": "Prodotto non trovato"}), 404
+
+    export_object = build_cms_export_object(document)
+    DocumentModel.log_cms_export(internal_id, platform="wordpress")
+    return jsonify(export_object), 200
+
+
+@app.route('/api/cms/export-ready', methods=['GET'])
+def list_products_ready_for_cms_export():
+    try:
+        limit = int(request.args.get("limit", 20))
+    except ValueError:
+        limit = 20
+
+    ready_documents = DocumentModel.get_ready_for_cms_export(limit=limit)
+    export_payload = [build_cms_export_object(document) for document in ready_documents]
+    for document in ready_documents:
+        internal_id = str(document.get("internal_id", "")).strip()
+        if internal_id:
+            DocumentModel.log_cms_export(internal_id, platform="wordpress")
+
+    return jsonify({"count": len(export_payload), "items": export_payload}), 200
+
+
+@app.route('/api/cms/wordpress-sync/<internal_id>', methods=['POST'])
+def wordpress_sync_status(internal_id):
+    payload = request.json or {}
+    synced = bool(payload.get("synced", False))
+    wp_post_id = payload.get("wp_post_id")
+    error = payload.get("error")
+
+    if wp_post_id is not None:
+        try:
+            wp_post_id = int(wp_post_id)
+        except (TypeError, ValueError):
+            return jsonify({"error": "wp_post_id deve essere un intero"}), 400
+
+    updated = DocumentModel.update_wp_sync_status(
+        internal_id=internal_id,
+        synced=synced,
+        wp_post_id=wp_post_id,
+        error=error,
+    )
+    if not updated:
+        return jsonify({"error": "Prodotto non trovato"}), 404
+
+    return jsonify({"message": "Stato sync WordPress aggiornato"}), 200
 
 if __name__ == '__main__':
     logging.basicConfig(level=getattr(logging, LOG_LEVEL, logging.INFO), format='%(asctime)s %(levelname)s %(name)s - %(message)s')
