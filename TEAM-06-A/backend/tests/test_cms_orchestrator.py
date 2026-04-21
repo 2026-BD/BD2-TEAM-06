@@ -60,6 +60,16 @@ class TestCmsOrchestrator(unittest.TestCase):
         self.assertIn("wordpress_payload", export_object)
         self.assertEqual(export_object["internal_id"], "xyz")
 
+    def test_slug_normalization_removes_accents(self) -> None:
+        document = {
+            "internal_id": "slug-1",
+            "processed_data": {"productName": "Café—bar"},
+            "ai_generated_content": {"title": "", "short_description": "", "full_text": "", "seo": {}},
+            "pipeline_metadata": {},
+        }
+        payload = build_wordpress_payload(document)
+        self.assertEqual(payload["slug"], "cafe-bar")
+
 
 if __name__ == "__main__":
     unittest.main()

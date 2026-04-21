@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from typing import Any
 
 
@@ -11,8 +12,12 @@ def _clean_text(value: Any) -> str:
 
 
 def _slugify(value: str) -> str:
-    lowered = value.lower().strip()
-    lowered = re.sub(r"[^a-z0-9\s-]", "", lowered)
+    # Normalize common Unicode dash characters U+2010..U+2015 to standard hyphen.
+    value = re.sub(r"[‐‑‒–—―]", "-", value)
+    normalized = unicodedata.normalize("NFKD", value)
+    normalized = normalized.encode("ascii", "ignore").decode("ascii")
+    lowered = normalized.lower().strip()
+    lowered = re.sub(r"[^\w\s-]", "", lowered, flags=re.UNICODE)
     lowered = re.sub(r"[\s_-]+", "-", lowered)
     return lowered.strip("-")
 
@@ -31,7 +36,7 @@ def build_wordpress_payload(document: dict[str, Any]) -> dict[str, Any]:
     source_feed = _clean_text((document.get("pipeline_metadata") or {}).get("source_feed"))
 
     tags = [tag for tag in [brand, category] if tag]
-    slug = _slugify(title) or _slugify(_clean_text(processed.get("productName"))) or "prodotto"
+    slug = _slugify(title) or "prodotto"
 
     return {
         "title": title,

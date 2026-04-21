@@ -322,13 +322,10 @@ def list_products_ready_for_cms_export():
         limit = int(request.args.get("limit", 20))
     except ValueError:
         limit = 20
+    limit = max(1, min(limit, 100))
 
     ready_documents = DocumentModel.get_ready_for_cms_export(limit=limit)
     export_payload = [build_cms_export_object(document) for document in ready_documents]
-    for document in ready_documents:
-        internal_id = str(document.get("internal_id", "")).strip()
-        if internal_id:
-            DocumentModel.log_cms_export(internal_id, platform="wordpress")
 
     return jsonify({"count": len(export_payload), "items": export_payload}), 200
 

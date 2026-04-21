@@ -178,6 +178,7 @@ class DocumentModel:
         cursor = collection.find(
             {
                 "status": DocumentModel.STATUS_CLEANED,
+                "ai_generated_content": {"$exists": True},
                 "ai_generated_content.title": {"$ne": ""},
                 "ai_generated_content.full_text": {"$ne": ""},
             },
@@ -400,18 +401,18 @@ class DocumentModel:
         if error:
             step_log_entry["reason"] = error
 
-        result = collection.update_one(
-            {"internal_id": internal_id},
-            {
-                "$set": {
-                    "pipeline_metadata.wp_sync.synced": synced,
-                    "pipeline_metadata.wp_sync.last_attempt": now,
-                    "pipeline_metadata.wp_sync.wp_post_id": wp_post_id,
-                },
-                "$addToSet": {"pipeline_metadata.steps_completed": DocumentModel.STEP_WP_SYNC},
-                "$push": {"pipeline_metadata.steps_log": step_log_entry},
+        update_ops: dict[str, Any] = {
+            "$set": {
+                "pipeline_metadata.wp_sync.synced": synced,
+                "pipeline_metadata.wp_sync.last_attempt": now,
+                "pipeline_metadata.wp_sync.wp_post_id": wp_post_id,
             },
-        )
+            "$push": {"pipeline_metadata.steps_log": step_log_entry},
+        }
+        if synced:
+            update_ops["$addToSet"] = {"pipeline_metadata.steps_completed": DocumentModel.STEP_WP_SYNC}
+
+        result = collection.update_one({"internal_id": internal_id}, update_ops)
 
         if result.matched_count == 0:
             LOGGER.warning("Document not found for WP sync update: internal_id=%s", internal_id)
