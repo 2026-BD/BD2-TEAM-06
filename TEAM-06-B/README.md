@@ -4,9 +4,24 @@ Architettura per la modellazione logica, normalizzazione e persistenza di dati s
 
 ## Stack Tecnologico
 
-- **Modellazione**: Markdown 
+- **Database NoSQL**: MongoDB (tramite Docker)
 - **Data Source**: CSV/XML
-- **Modeling Script**: Python
+- **Ingestion Script**: Python 3.12+
+- **Modellazione**: Markdown
+
+## 🛠️ Setup dell'Ambiente
+
+### 1. Installazione Docker
+Il progetto richiede Docker per la gestione del database.
+- **Linux (Ubuntu):** `sudo apt update && sudo apt install docker.io docker-compose -y`
+- **Windows/macOS:** Scaricare e installare [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+per l'installazione di docker e le dipendenze di python bisogna far partire lo script setup_env.sh
+
+Assicurati che il servizio sia attivo:
+```bash
+docker --version
+docker-compose --version
+```
 
 ## Struttura Progetto
 
@@ -15,7 +30,11 @@ TEAM-06-B/
 ├── docs/
 │   └── schema_logico.md         # Specifiche tecniche e regole di dominio
 ├── data/                        # Dataset di test (mock data)
-│   └── feed_test_mybody.csv     
+│   ├── feed_test_mybody.csv     
 │   └── feed_test_mybody.xml   
-├── data_ingestion.py
-
+├── data_ingestion.py            # Script di caricamento dati su MongoDB
+├── docker-compose.yml           # Configurazione container MongoDB
+├── config.json                  # Parametri di connessione al database
+├── requirements.txt             # Dipendenze Python (pymongo)
+└── .gitignore                   # Esclusione file non necessari (es. venv/)
+```
