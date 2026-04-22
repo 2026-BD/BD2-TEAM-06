@@ -1,6 +1,9 @@
 import os
 import logging
 import random
+import time
+import urllib.parse
+import uuid
 
 from pathlib import Path
 from config import load_backend_env
@@ -311,12 +314,31 @@ def generate_product_image():
     try:
         data = request.json
         internal_id = data.get('internal_id')
-        product = DocumentModel.get_product_for_enrichment(internal_id)
         
-        if not product: return jsonify({"error": "No prod"}), 404
+        collection = DocumentModel.get_collection()
+        product = collection.find_one({"internal_id": internal_id})
+        
+        if not product: 
+            return jsonify({"error": "Prodotto non trovato"}), 404
 
-        product_name = product.get("processed_data", {}).get("productName", "")
-        category = product.get("processed_data", {}).get("categoryName", "")
+        processed = product.get("processed_data", {})
+        ai_content = product.get("ai_generated_content", {}) or {}
+        gallery = ai_content.get("images", [])
+
+        if not gallery:
+            original_url = processed.get("productImage")
+            if original_url:
+                original_obj = {
+                    "id": str(uuid.uuid4()),  
+                    "url": original_url,
+                    "source": "ORIGINAL_FEED",
+                    "created_at": datetime.now().isoformat()
+                }
+                DocumentModel.update_ai_images(internal_id, original_obj)
+                logger.info(f"Backup immagine originale eseguito per {internal_id}")
+
+        product_name = processed.get("productName", "")
+        category = processed.get("categoryName", "")
         search_query = f"{product_name} {category} product photography"
         
         final_image_url = None
@@ -334,10 +356,10 @@ def generate_product_image():
 
         if not final_image_url:
             print("Fallback: Uso immagine generica di alta qualità")
-            category_encoded = urllib.parse.quote(category)
             final_image_url = f"https://images.unsplash.com/photo-1521412644187-c49fa0b4e6a5?q=80&w=1000&auto=format&fit=crop" 
 
         image_obj = {
+            "id": str(uuid.uuid4()), 
             "url": final_image_url,
             "source": "WEB_FETCH_STABLE",
             "created_at": datetime.now().isoformat()
@@ -347,8 +369,61 @@ def generate_product_image():
         return jsonify(image_obj), 200
 
     except Exception as e:
-        print(f"ERRORE DEFINITIVO: {str(e)}")
+        logger.exception(f"ERRORE GENERAZIONE IMMAGINE: {str(e)}")
         return jsonify({"error": str(e)}), 500
+    
+@app.route('/api/set-main-image', methods=['POST'])
+def set_main_image():
+    try:
+        data = request.json
+        internal_id = data.get('internal_id')
+        new_url = data.get('url')
+        
+        collection = DocumentModel.get_collection()
+        product = collection.find_one({"internal_id": internal_id})
+        
+        if not product:
+            return jsonify({"error": "Prodotto non trovato"}), 404
+
+        current_main_img = product.get("processed_data", {}).get("productImage")
+        gallery = product.get("ai_generated_content", {}).get("images", [])
+
+        is_already_in_gallery = any(img.get('url') == current_main_img for img in gallery)
+        
+        if current_main_img and not is_already_in_gallery:
+            backup_obj = {
+                "id": str(uuid.uuid4()),  
+                "url": current_main_img,
+                "source": "PREVIOUS_MAIN_BACKUP",
+                "created_at": datetime.now().isoformat()
+            }
+            collection.update_one(
+                {"internal_id": internal_id},
+                {"$addToSet": {"ai_generated_content.images": backup_obj}}
+            )
+
+        success = DocumentModel.update_product_main_image(internal_id, new_url)
+        
+        if success:
+            return jsonify({"status": "success"}), 200
+        return jsonify({"error": "Update failed"}), 500
+        
+    except Exception as e:
+        logger.exception(f"Errore critico in set_main_image: {str(e)}")
+        return jsonify({"error": str(e)}), 500
+    
+@app.route('/api/delete-image', methods=['POST'])
+def delete_image():
+    data = request.json
+    success = DocumentModel.remove_gallery_image(
+        data.get('internal_id'), 
+        data.get('id'),  
+        data.get('url')
+    )
+    if success:
+        return jsonify({"status": "success"}), 200
+    return jsonify({"error": "Not found"}), 404
+
 if __name__ == '__main__':
     logging.basicConfig(level=getattr(logging, LOG_LEVEL, logging.INFO), format='%(asctime)s %(levelname)s %(name)s - %(message)s')
     initialize_database()

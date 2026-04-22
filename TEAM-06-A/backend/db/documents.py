@@ -241,7 +241,6 @@ class DocumentModel:
         LOGGER.info("Document updated with AI content: internal_id=%s", internal_id)
         return True
 
-
     def insert(self) -> str:
         """Insert document into MongoDB and return internal_id."""
         collection = self.get_collection()
@@ -364,3 +363,24 @@ class DocumentModel:
 
         LOGGER.info("Document marked dropped after cleaning: internal_id=%s", internal_id)
         return True
+
+    @staticmethod
+    def update_product_main_image(internal_id: str, image_url: str) -> bool:
+        collection = DocumentModel.get_collection()
+        result = collection.update_one(
+            {"internal_id": internal_id},
+            {"$set": {"processed_data.productImage": image_url}}
+        )
+        return result.matched_count > 0
+
+    @staticmethod
+    def remove_gallery_image(internal_id: str, image_id: str | None, image_url: str) -> bool:
+        collection = DocumentModel.get_collection()
+        
+        match_query = {"id": image_id} if image_id else {"url": image_url}
+        
+        result = collection.update_one(
+            {"internal_id": internal_id},
+            {"$pull": {"ai_generated_content.images": match_query}}
+        )
+        return result.modified_count > 0
