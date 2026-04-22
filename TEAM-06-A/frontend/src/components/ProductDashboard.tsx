@@ -58,15 +58,15 @@ export function ProductDashboard({ products: initialProducts = [] }: { products?
       });
 
       if (response.ok) {
+        const data = await response.json(); 
+
         const updater = (p: Product) => {
           if (p.internal_id !== productId) return p;
           
-          const oldMain = p.processed_data.productImage;
           const currentImages = p.ai_generated_content?.images || [];
           
-          const needsBackup = oldMain && !currentImages.some(i => i.url === oldMain);
-          const updatedImages = needsBackup 
-            ? [...currentImages, { url: oldMain }] 
+          const updatedImages = data.backup_image 
+            ? [...currentImages, data.backup_image] 
             : currentImages;
 
           return {
@@ -120,23 +120,22 @@ export function ProductDashboard({ products: initialProducts = [] }: { products?
       });
       
       if (response.ok) {
-        const newImage = await response.json();
+        const data = await response.json(); 
         
         const updater = (p: Product) => {
           if (p.internal_id !== selectedProduct.internal_id) return p;
           
-          const currentMain = p.processed_data.productImage;
           let currentImages = p.ai_generated_content?.images || [];
           
-          if (currentImages.length === 0 && currentMain) {
-            currentImages = [{ url: currentMain }];
+          if (data.backup_image) {
+            currentImages = [...currentImages, data.backup_image];
           }
 
           return {
             ...p,
             ai_generated_content: {
               ...p.ai_generated_content,
-              images: [...currentImages, newImage]
+              images: [...currentImages, data.generated_image]
             }
           };
         };

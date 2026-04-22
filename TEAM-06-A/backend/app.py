@@ -325,6 +325,7 @@ def generate_product_image():
         ai_content = product.get("ai_generated_content", {}) or {}
         gallery = ai_content.get("images", [])
 
+        original_obj = None
         if not gallery:
             original_url = processed.get("productImage")
             if original_url:
@@ -366,7 +367,11 @@ def generate_product_image():
         }
 
         DocumentModel.update_ai_images(internal_id, image_obj)
-        return jsonify(image_obj), 200
+        
+        return jsonify({
+            "generated_image": image_obj,
+            "backup_image": original_obj
+        }), 200
 
     except Exception as e:
         logger.exception(f"ERRORE GENERAZIONE IMMAGINE: {str(e)}")
@@ -390,6 +395,7 @@ def set_main_image():
 
         is_already_in_gallery = any(img.get('url') == current_main_img for img in gallery)
         
+        backup_obj = None
         if current_main_img and not is_already_in_gallery:
             backup_obj = {
                 "id": str(uuid.uuid4()),  
@@ -405,7 +411,7 @@ def set_main_image():
         success = DocumentModel.update_product_main_image(internal_id, new_url)
         
         if success:
-            return jsonify({"status": "success"}), 200
+            return jsonify({"status": "success", "backup_image": backup_obj}), 200
         return jsonify({"error": "Update failed"}), 500
         
     except Exception as e:
