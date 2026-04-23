@@ -1,7 +1,7 @@
 import pymongo
+from datetime import datetime
 import json
 import csv
-import json
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from typing import Dict, Any, List
@@ -19,6 +19,8 @@ class Product:
     product_description: str
     # Il dizionario che conterrà i campi dinamici in base alla categoria
     custom_attributes: Dict[str, Any] = field(default_factory=dict)
+
+    audit_traceability: Dict[str, Any] = field(default_factory=dict)
 
     def to_json(self):
         return self.__dict__
@@ -95,6 +97,12 @@ class FeedParser:
         # Rimuove le chiavi vuote
         product.custom_attributes = {k: v for k, v in product.custom_attributes.items() if v not in ('', [], False)}
 
+        product.audit_traceability = {
+            "source_file": self.file_path,       # Nome del file (es. feed_test_mybody.csv)
+            "processed_at": datetime.now(),      # Data e ora esatta della trasformazione
+            "raw_data": row_dict                 # Tutti i dati ORIGINALI prima di essere puliti
+        }
+
         return product
 
     def process_csv(self) -> List[Product]:
@@ -148,12 +156,29 @@ if __name__ == "__main__":
         db = client[config['database_name']]
         collection = db[config['collection_name']]
 
-        # Pulizia test precedenti (opzionale ma consigliato per evitare doppioni a ogni test)
+        # Pulizia test precedenti 
         collection.delete_many({}) 
         
-        # Inserimento massivo
+        # Inserimento massivo 
         risultato = collection.insert_many(documenti_da_inserire)
         print(f" SUCCESSO: Inseriti {len(risultato.inserted_ids)} prodotti nel database '{config['database_name']}'!")
+        
+        print("Salvataggio log di tracciabilità in corso...")
+        log_collection = db['ingestion_logs']
+        
+        log_entry = {
+            "timestamp": datetime.now(),
+            "operazione": "data_ingestion_iniziale",
+            "esito": "successo",
+            "file_sorgenti": ["feed_test_mybody.csv", "feed_test_mybody.xml"],
+            "record_letti_csv": len(products_csv),
+            "record_letti_xml": len(products_xml),
+            "record_inseriti_totali": len(risultato.inserted_ids)
+        }
+        
+        log_collection.insert_one(log_entry)
+        print(" SUCCESSO: Log salvato correttamente nella collezione 'ingestion_logs'.")
+
     else:
         print(" Nessun prodotto trovato da inserire.")
 
