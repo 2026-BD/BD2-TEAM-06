@@ -32,15 +32,25 @@
     "content_hash": "...",    
     "source_feed": "...",     
     "ingestion_date": "...",  
-    "steps_completed": ["INGESTION", "CLEANING", "AI_GENERATION"],
+    "steps_completed": ["INGESTION", "CLEANING", "AI_ENRICHMENT", "CMS_EXPORT_PREPARATION"],
     "steps_log": [            
        {"step": "CLEANING", "timestamp": "...", "status": "success"},
-       {"step": "AI_GENERATION", "timestamp": "...", "status": "success"}
-    ],
-    "wp_sync": {
-      "synced": false,
-      "last_attempt": null,
-      "wp_post_id": null
-    }
+       {"step": "AI_ENRICHMENT", "timestamp": "...", "status": "success"},
+       {
+         "step": "CMS_EXPORT_PREPARATION",
+         "timestamp": "...",
+         "status": "success",
+         "target": "wordpress",
+         "trace_count": 5,
+         "payload_hash": "..."
+       }
+     ],
+     "wp_sync": {
+       "synced": false,
+       "last_attempt": null,
+       "wp_post_id": null,
+       "last_prepared_at": null,
+       "last_prepared_payload_hash": null
+     }
   }
 }

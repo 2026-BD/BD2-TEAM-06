@@ -18,6 +18,7 @@ class DocumentModel:
     """MongoDB document model for feed product ingestion and processing."""
 
     COLLECTION_NAME = "feedProdotti"
+    MAX_EXPORT_BATCH_LIMIT = 100
     STATUS_INGESTED = "INGESTED"
     STATUS_CLEANED = "CLEANED"
     STEP_INGESTION = "INGESTION"
@@ -25,6 +26,7 @@ class DocumentModel:
     STEP_REVIEWS_SUMMARY = "REVIEWS_SUMMARY"
     STEP_AI_ENRICHMENT = "AI_ENRICHMENT"
     STEP_IMAGE_ENRICHMENT = "IMAGE_ENRICHMENT"
+    STEP_CMS_EXPORT_PREPARATION = "CMS_EXPORT_PREPARATION"
     STATUS_DROPPED = "DROPPED"
     RAW_ID_CANDIDATES = (
         "productId",
@@ -384,3 +386,79 @@ class DocumentModel:
             {"$pull": {"ai_generated_content.images": match_query}}
         )
         return result.modified_count > 0
+
+    @staticmethod
+    def get_document_for_wordpress_export(internal_id: str) -> dict[str, Any] | None:
+        collection = DocumentModel.get_collection()
+        return collection.find_one(
+            {"internal_id": internal_id, "status": DocumentModel.STATUS_CLEANED},
+            {
+                "_id": 0,
+                "internal_id": 1,
+                "processed_data": 1,
+                "ai_generated_content": 1,
+            },
+        )
+
+    @staticmethod
+    def get_documents_for_wordpress_export(limit: int = 20) -> list[dict[str, Any]]:
+        if limit <= 0 or limit > DocumentModel.MAX_EXPORT_BATCH_LIMIT:
+            raise ValueError(f"limit must be between 1 and {DocumentModel.MAX_EXPORT_BATCH_LIMIT}")
+
+        collection = DocumentModel.get_collection()
+        cursor = collection.find(
+            {
+                "status": DocumentModel.STATUS_CLEANED,
+                "$or": [
+                    {"ai_generated_content.title": {"$exists": True, "$ne": ""}},
+                    {"ai_generated_content.short_description": {"$exists": True, "$ne": ""}},
+                    {"ai_generated_content.full_text": {"$exists": True, "$ne": ""}},
+                ],
+            },
+            {
+                "_id": 0,
+                "internal_id": 1,
+                "processed_data": 1,
+                "ai_generated_content": 1,
+            },
+        ).limit(limit)
+        return list(cursor)
+
+    @staticmethod
+    def mark_wordpress_export_preparation(
+        internal_id: str,
+        payload_hash: str,
+        trace_count: int,
+    ) -> bool:
+        collection = DocumentModel.get_collection()
+        now = datetime.utcnow()
+
+        step_log_entry = {
+            "step": DocumentModel.STEP_CMS_EXPORT_PREPARATION,
+            "timestamp": now,
+            "status": "success",
+            "target": "wordpress",
+            "trace_count": trace_count,
+            "payload_hash": payload_hash,
+        }
+
+        result = collection.update_one(
+            {"internal_id": internal_id},
+            {
+                "$set": {
+                    "pipeline_metadata.wp_sync.last_prepared_payload_hash": payload_hash,
+                    "pipeline_metadata.wp_sync.last_prepared_at": now,
+                },
+                "$addToSet": {
+                    "pipeline_metadata.steps_completed": DocumentModel.STEP_CMS_EXPORT_PREPARATION
+                },
+                "$push": {"pipeline_metadata.steps_log": step_log_entry},
+            },
+        )
+
+        if result.matched_count == 0:
+            LOGGER.warning("Document not found for CMS export prep: internal_id=%s", internal_id)
+            return False
+
+        LOGGER.info("Document marked CMS export prepared: internal_id=%s", internal_id)
+        return True
