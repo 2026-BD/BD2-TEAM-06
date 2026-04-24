@@ -50,7 +50,7 @@ class WordPressExportEnvelope(BaseModel):
     items: list[WordPressExportItem]
 
 
-def _utc_now_iso() -> str:
+def _utc_timestamp_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
@@ -115,7 +115,7 @@ def _build_wordpress_post(document: dict[str, Any]) -> tuple[dict[str, Any], lis
         "excerpt": excerpt,
         "slug": _slugify(f"{product_name}-{processed.get('productId', '')}"),
         "status": "draft",
-        "date_gmt": _utc_now_iso(),
+        "date_gmt": _utc_timestamp_iso(),
         "featured_media_url": _as_str(processed.get("productImage")) or None,
         "categories": categories,
         "tags": tags,
@@ -170,14 +170,15 @@ def build_wordpress_export_item(document: dict[str, Any]) -> dict[str, Any]:
     if not internal_id:
         raise ValueError("Document missing internal_id")
 
-    generated_at = _utc_now_iso()
+    generated_at = _utc_timestamp_iso()
     post_payload, trace = _build_wordpress_post(document)
-    payload_hash = _payload_hash(post_payload)
+    wordpress_post = WordPressPost(**post_payload)
+    payload_hash = _payload_hash(wordpress_post.model_dump(mode="json"))
 
     item = WordPressExportItem(
         internal_id=internal_id,
         generated_at=generated_at,
-        wordpress_post=WordPressPost(**post_payload),
+        wordpress_post=wordpress_post,
         transformation_trace=trace,
         payload_hash=payload_hash,
     )
@@ -187,7 +188,7 @@ def build_wordpress_export_item(document: dict[str, Any]) -> dict[str, Any]:
 def build_wordpress_export_envelope(documents: list[dict[str, Any]]) -> dict[str, Any]:
     items = [build_wordpress_export_item(doc) for doc in documents]
     envelope = WordPressExportEnvelope(
-        generated_at=_utc_now_iso(),
+        generated_at=_utc_timestamp_iso(),
         total_items=len(items),
         items=items,
     )

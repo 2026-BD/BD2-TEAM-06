@@ -452,8 +452,8 @@ def export_wordpress_single(internal_id):
             trace_count=len(payload.get("transformation_trace", [])),
         )
         return jsonify(payload), 200
-    except Exception as e:
-        logger.exception("Errore durante export WordPress singolo: %s", str(e))
+    except Exception:
+        logger.exception("Errore durante export WordPress singolo")
         return jsonify({"error": "Errore durante la costruzione dell'export WordPress"}), 500
 
 
@@ -462,7 +462,7 @@ def export_wordpress_batch():
     try:
         limit = int(request.args.get("limit", 20))
     except ValueError:
-        return jsonify({"error": "Parametro 'limit' non valido"}), 400
+        return jsonify({"error": "Parametro 'limit' deve essere un numero intero valido"}), 400
 
     if limit <= 0:
         return jsonify({"error": "Parametro 'limit' deve essere > 0"}), 400
@@ -481,8 +481,8 @@ def export_wordpress_batch():
                 trace_count=len(item.get("transformation_trace", [])),
             )
         return jsonify(payload), 200
-    except Exception as e:
-        logger.exception("Errore durante export WordPress batch: %s", str(e))
+    except Exception:
+        logger.exception("Errore durante export WordPress batch")
         return jsonify({"error": "Errore durante la costruzione dell'export WordPress batch"}), 500
 
 if __name__ == '__main__':
