@@ -24,6 +24,7 @@ class DocumentModel:
     STEP_CLEANING = "CLEANING"
     STEP_REVIEWS_SUMMARY = "REVIEWS_SUMMARY"
     STEP_AI_ENRICHMENT = "AI_ENRICHMENT"
+    STEP_IMAGE_ENRICHMENT = "IMAGE_ENRICHMENT"
     STATUS_DROPPED = "DROPPED"
     RAW_ID_CANDIDATES = (
         "productId",
@@ -129,7 +130,8 @@ class DocumentModel:
                 "processed_data.productImage": 1, 
                 "ai_generated_content.reviews": 1,         
                 "ai_generated_content.reviews_summary": 1,
-                "ai_generated_content.title": 1
+                "ai_generated_content.title": 1,
+                "ai_generated_content.images": 1
             }
         ).limit(limit)
         return list(cursor)
@@ -239,7 +241,6 @@ class DocumentModel:
         LOGGER.info("Document updated with AI content: internal_id=%s", internal_id)
         return True
 
-
     def insert(self) -> str:
         """Insert document into MongoDB and return internal_id."""
         collection = self.get_collection()
@@ -251,6 +252,38 @@ class DocumentModel:
             self.source_file,
         )
         return self.internal_id
+    
+    @staticmethod
+    def update_ai_images(
+        internal_id: str,
+        image_data: dict[str, Any]
+    ) -> bool:
+        collection = DocumentModel.get_collection()
+        now = datetime.utcnow()
+
+        step_log_entry = {
+            "step": DocumentModel.STEP_IMAGE_ENRICHMENT,
+            "timestamp": now,
+            "status": "success",
+        }
+
+        result = collection.update_one(
+            {"internal_id": internal_id},
+            {
+                "$push": {
+                    "ai_generated_content.images": image_data,
+                    "pipeline_metadata.steps_log": step_log_entry
+                },
+                "$addToSet": {"pipeline_metadata.steps_completed": DocumentModel.STEP_IMAGE_ENRICHMENT}
+            }
+        )
+
+        if result.matched_count == 0:
+            LOGGER.warning("Document not found for image update: internal_id=%s", internal_id)
+            return False
+
+        LOGGER.info("Document updated with new AI image: internal_id=%s", internal_id)
+        return True
 
     @classmethod
     def insert_many(cls, raw_records: list[dict[str, Any]], source_file: str) -> dict[str, list[str]]:
@@ -330,3 +363,24 @@ class DocumentModel:
 
         LOGGER.info("Document marked dropped after cleaning: internal_id=%s", internal_id)
         return True
+
+    @staticmethod
+    def update_product_main_image(internal_id: str, image_url: str) -> bool:
+        collection = DocumentModel.get_collection()
+        result = collection.update_one(
+            {"internal_id": internal_id},
+            {"$set": {"processed_data.productImage": image_url}}
+        )
+        return result.matched_count > 0
+
+    @staticmethod
+    def remove_gallery_image(internal_id: str, image_id: str | None, image_url: str) -> bool:
+        collection = DocumentModel.get_collection()
+        
+        match_query = {"id": image_id} if image_id else {"url": image_url}
+        
+        result = collection.update_one(
+            {"internal_id": internal_id},
+            {"$pull": {"ai_generated_content.images": match_query}}
+        )
+        return result.modified_count > 0

@@ -5,6 +5,7 @@ import { Navbar } from './components/Navbar'
 import { PrimaryButton } from './components/PrimaryButton'
 import { ReviewSimulator } from './components/ReviewSimulator'
 import { ContentGenerator } from './components/ContentGenerator'
+import { ProductDashboard } from './components/ProductDashboard'
 
 type UploadSummary = {
   ingestedDocCount: number
@@ -429,6 +430,28 @@ function App() {
                 exit={{ opacity: 0, x: -20 }}
               >
                 <ContentGenerator />
+              </motion.div>
+            )}
+
+            {/* --- PAGINA 4: DASHBOARD --- */}
+            {currentRoute === 'Dashboard' && (
+              <motion.div
+                key="dashboard"
+                className="flex w-full flex-col items-center"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+              >
+                <motion.section className="w-full max-w-4xl text-center mb-10">
+                   <h2 className="text-3xl font-semibold tracking-tight text-black sm:text-4xl">
+                     Gestione Catalogo Elaborato
+                   </h2>
+                   <p className="mt-3 text-black/50 text-sm sm:text-base">
+                     Monitora lo stato di ogni prodotto, visualizza i contenuti generati e arricchisci i dettagli visuali.
+                   </p>
+                </motion.section>
+                
+                <ProductDashboard />
               </motion.div>
             )}
 
