@@ -62,9 +62,14 @@ def _slugify(value: str) -> str:
 
 
 def _truncate(value: str, max_len: int) -> str:
+    """Return text with max length max_len; ellipsis counts inside max_len."""
     text = (value or "").strip()
+    if max_len <= 0:
+        return ""
     if len(text) <= max_len:
         return text
+    if max_len == 1:
+        return "…"
     return text[: max_len - 1].rstrip() + "…"
 
 

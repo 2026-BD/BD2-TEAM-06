@@ -18,6 +18,7 @@ class DocumentModel:
     """MongoDB document model for feed product ingestion and processing."""
 
     COLLECTION_NAME = "feedProdotti"
+    MAX_EXPORT_BATCH_LIMIT = 100
     STATUS_INGESTED = "INGESTED"
     STATUS_CLEANED = "CLEANED"
     STEP_INGESTION = "INGESTION"
@@ -401,6 +402,9 @@ class DocumentModel:
 
     @staticmethod
     def get_documents_for_wordpress_export(limit: int = 20) -> list[dict[str, Any]]:
+        if limit <= 0 or limit > DocumentModel.MAX_EXPORT_BATCH_LIMIT:
+            raise ValueError(f"limit must be between 1 and {DocumentModel.MAX_EXPORT_BATCH_LIMIT}")
+
         collection = DocumentModel.get_collection()
         cursor = collection.find(
             {

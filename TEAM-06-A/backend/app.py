@@ -466,6 +466,8 @@ def export_wordpress_batch():
 
     if limit <= 0:
         return jsonify({"error": "Parametro 'limit' deve essere > 0"}), 400
+    if limit > DocumentModel.MAX_EXPORT_BATCH_LIMIT:
+        return jsonify({"error": f"Parametro 'limit' deve essere <= {DocumentModel.MAX_EXPORT_BATCH_LIMIT}"}), 400
 
     try:
         products = DocumentModel.get_documents_for_wordpress_export(limit=limit)
