@@ -46,6 +46,13 @@ TEAM-06-A/
 
 Apri due terminali separati.
 
+In alternativa puoi avviare MongoDB, backend e frontend in tre terminali con uno script unico:
+
+```bash
+cd TEAM-06-A
+./start_services.sh
+```
+
 ### 1) Avvia il backend (porta 3001) 
 
 ```bash
