@@ -215,13 +215,19 @@ export function ProductDashboard({ products: initialProducts = [] }: { products?
                         <div className="flex gap-1.5">
                           <StatusBadge active={!!prod.ai_generated_content?.title} label="TXT" />
                           <StatusBadge active={!!prod.ai_generated_content?.reviews_summary} label="REV" />
-                          <StatusBadge active={(prod.ai_generated_content?.images?.length || 0) > 0} label="IMG" />
+                          <StatusBadge active={(prod.ai_generated_content?.images?.filter(img => img.url !== prod.processed_data.productImage ).length ?? 0) > 0} label="IMG" />
                         </div>
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex flex-col">
-                          <span className="text-xs font-bold text-black/70">{prod.ai_generated_content?.images?.length || 0} AI Assets</span>
-                          <span className="text-[9px] text-black/30 uppercase font-black tracking-tighter">Database: MongoDB</span>
+                          <span className="text-xs font-bold text-black/70">
+                            {(prod.ai_generated_content?.images?.filter(img => 
+                              img.url !== prod.processed_data.productImage
+                            ).length || 0)} AI Assets
+                          </span>
+                          <span className="text-[9px] text-black/30 uppercase font-black tracking-tighter">
+                            Database: MongoDB
+                          </span>
                         </div>
                       </td>
                       <td className="px-6 py-4 text-right">
