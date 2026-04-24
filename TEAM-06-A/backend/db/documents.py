@@ -442,7 +442,6 @@ class DocumentModel:
             {"internal_id": internal_id},
             {
                 "$set": {
-                    "pipeline_metadata.wp_sync.last_attempt": now,
                     "pipeline_metadata.wp_sync.last_prepared_payload_hash": payload_hash,
                     "pipeline_metadata.wp_sync.last_prepared_at": now,
                 },

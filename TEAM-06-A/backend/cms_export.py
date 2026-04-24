@@ -74,6 +74,13 @@ def _as_str(value: Any) -> str:
     return str(value).strip()
 
 
+def _normalized_label(value: Any) -> str:
+    text = _as_str(value)
+    if not text or text.upper() == "N/A":
+        return ""
+    return text
+
+
 def _payload_hash(payload: dict[str, Any]) -> str:
     canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return sha256(canonical.encode("utf-8")).hexdigest()
@@ -92,10 +99,10 @@ def _build_wordpress_post(document: dict[str, Any]) -> tuple[dict[str, Any], lis
     content = full_text or product_description
     excerpt = short_description or _truncate(product_description, 220)
 
-    brand = _as_str(processed.get("brand"))
-    category = _as_str(processed.get("categoryName"))
-    tags = [value for value in [brand, category] if value and value != "N/A"]
-    categories = [category] if category and category != "N/A" else []
+    brand = _normalized_label(processed.get("brand"))
+    category = _normalized_label(processed.get("categoryName"))
+    tags = [value for value in [brand, category] if value]
+    categories = [category] if category else []
 
     post_payload = {
         "title": title,

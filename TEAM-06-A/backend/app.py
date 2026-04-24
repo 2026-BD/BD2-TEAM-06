@@ -460,14 +460,14 @@ def export_wordpress_single(internal_id):
 @app.route('/api/export/wordpress', methods=['GET'])
 def export_wordpress_batch():
     try:
-        try:
-            limit = int(request.args.get("limit", 20))
-        except ValueError:
-            return jsonify({"error": "Parametro 'limit' non valido"}), 400
+        limit = int(request.args.get("limit", 20))
+    except ValueError:
+        return jsonify({"error": "Parametro 'limit' non valido"}), 400
 
-        if limit <= 0:
-            return jsonify({"error": "Parametro 'limit' deve essere > 0"}), 400
+    if limit <= 0:
+        return jsonify({"error": "Parametro 'limit' deve essere > 0"}), 400
 
+    try:
         products = DocumentModel.get_documents_for_wordpress_export(limit=limit)
         payload = build_wordpress_export_envelope(products)
         validate_wordpress_export(payload, is_envelope=True)
