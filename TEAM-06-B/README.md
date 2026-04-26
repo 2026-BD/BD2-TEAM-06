@@ -32,9 +32,12 @@ TEAM-06-B/
 ├── data/                        # Dataset di test (mock data)
 │   ├── feed_test_mybody.csv     
 │   └── feed_test_mybody.xml   
-├── data_ingestion.py            # Script di caricamento dati su MongoDB
+├── data_ingestion.py            # Script di caricamento grezzo dei dati su MongoDB
+├── ai_enrichment.py             # Script AI per generazione testi SEO e recensioni
 ├── docker-compose.yml           # Configurazione container MongoDB
-├── config.json                  # Parametri di connessione al database
-├── requirements.txt             # Dipendenze Python (pymongo)
-└── .gitignore                   # Esclusione file non necessari (es. venv/)
+├── config.json                  # Parametri di connessione e settaggi pipeline
+├── requirements.txt             # Dipendenze Python (pymongo, google-genai, tenacity, ecc.)
+├── setup_env.sh                 # Script di installazione automatizzata bash
+├── .env                         # Credenziali e chiavi segrete
+└── .gitignore                   # Esclusione file non necessari (es. venv/, .env)
 ```
