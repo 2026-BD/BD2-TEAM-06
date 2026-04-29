@@ -1,4 +1,6 @@
 import json
+import os
+import pymongo
 
 def clean_value(value):
     """
@@ -11,81 +13,88 @@ def clean_value(value):
     return value
 
 def build_custom_attributes(db_record):
-    """
-    Costruisce dinamicamente l'oggetto custom_attributes.
-    Implementa la logica della Sezione 3 dello Schema Logico.
-    """
-    category = clean_value(db_record.get('categoryName'))
-    custom_attrs = {}
+    raw_attrs = db_record.get('custom_attributes', {})
+    
+    # Puliamo i valori (trim) come richiesto dallo schema
+    cleaned_attrs = {}
+    for k, v in raw_attrs.items():
+        val = clean_value(v)
+        if val is not None:
+            cleaned_attrs[k] = val
+            
+    return cleaned_attrs
 
-    # Mappatura attributi per categoria
-    if category == "Nutrizione":
-        keys = ['formato', 'gusto', 'peso_netto_grammi', 'allergeni', 'vegano', 'senza_glutine']
-    elif category == "Esercizio fisico e fitness":
-        keys = ['tipo_attrezzo', 'materiale', 'peso_kg', 'dimensioni_cm', 'tipologia_allenamento']
-    elif category == "Cura del corpo":
-        keys = ['zona_applicazione', 'tipo_pelle_consigliata', 'volume_ml', 'ingredienti_chiave', 'bio_certificato']
-    else:
-        keys = []
+def fetch_data_from_db():
+    """Connette a MongoDB ed estrae i record reali."""
+    try:
+        # Legge le impostazioni dal file config.json
+        with open('config.json', 'r') as f:
+            config = json.load(f)
 
-    # Estrazione e pulizia
-    for key in keys:
-        val = db_record.get(key)
-        if val is not None and val != "":
-            custom_attrs[key] = clean_value(val) if isinstance(val, str) else val
+        # Si connette al database
+        client = pymongo.MongoClient(config['mongodb_uri'])
+        db = client[config['database_name']]
+        collection = db[config['collection_name']]
 
-    return custom_attrs
-
+        # Prende tutti i documenti e li trasforma in una lista
+        return list(collection.find({}))
+    except Exception as e:
+        print(f"Errore di connessione: {e}")
+        return []
+    
 def generate_wp_json(db_record):
     """
-    Genera l'oggetto JSON finale strutturato per WordPress.
+    Genera l'oggetto JSON finale mappando i campi corretti di data_ingestion.py
     """
-    # Unione immagini (feed originale + generate da AI)
-    base_image = clean_value(db_record.get('productImage'))
-    ai_images = db_record.get('ai_images', [])
+    # Mappatura corretta nomi colonne
+    title = clean_value(db_record.get('product_name'))
+    short_desc = clean_value(db_record.get('product_description'))
     
-    all_images = [base_image] if base_image else []
-    if isinstance(ai_images, list):
-        all_images.extend([img for img in ai_images if img])
+    # Gestione immagini: uniamo l'URL base e l'array di immagini processate
+    all_images = []
+    base_img = clean_value(db_record.get('product_image'))
+    if base_img:
+        all_images.append(base_img)
+    
+    # Aggiungiamo eventuali immagini extra dall'array 'images' generato da image_manager
+    extra_images = db_record.get('images', [])
+    for img in extra_images:
+        if isinstance(img, dict) and img.get('file_path'):
+            all_images.append(img.get('file_path'))
+        elif isinstance(img, str):
+            all_images.append(img)
 
-    # Costruzione payload principale
     output = {
-        "title": clean_value(db_record.get('ai_title')) or clean_value(db_record.get('productName')),
-        "short_description": clean_value(db_record.get('ai_short_desc')),
-        "full_text": clean_value(db_record.get('ai_full_text')),
+        "title": title,
+        "short_description": short_desc,
+        "full_text": clean_value(db_record.get('ai_full_text')) or short_desc,
         "images": all_images,
         "meta_description": clean_value(db_record.get('ai_meta_desc')),
         "meta_keywords": clean_value(db_record.get('ai_meta_keywords')),
         "custom_attributes": build_custom_attributes(db_record)
     }
 
-    # Rimozione chiavi root con valore None
     return {k: v for k, v in output.items() if v is not None}
 
 if __name__ == "__main__":
+    print("--- Avvio Esportazione Dati")
     
-    # Mock data simulato dal database per un prodotto di tipo "Nutrizione"
-    mock_data = {
-        "productId": "998877",
-        "productName": "   Barretta Proteica Cocco   ", # Spazi extra per testare il trim
-        "categoryName": "Nutrizione",
-        "productImage": "http://mybody.it/img/barretta.jpg",
-        "ai_title": "Barretta Proteica al Cocco: Energia Pura",
-        "ai_short_desc": "Lo snack perfetto per il post-workout.",
-        "ai_full_text": "<p>Squisita e nutriente...</p>",
-        "ai_images": ["http://mybody.it/img/barretta_ai_1.jpg"],
-        "ai_meta_desc": "Snack proteico al cocco mybody.",
-        "ai_meta_keywords": "snack, proteine, cocco",
-        "formato": "Barretta",
-        "gusto": "Cocco",
-        "peso_netto_grammi": 50,
-        "vegano": True,
-        "senza_glutine": True,
-        "materiale": "Plastica" # Questo deve essere ignorato dal filtro!
-    }
-
-    risultato = generate_wp_json(mock_data)
+    # 1. Recupera i dati dal DB
+    prodotti_dal_db = fetch_data_from_db()
     
-    # Stampa a video del JSON formattato per verifica
-    print(json.dumps(risultato, indent=4, ensure_ascii=False))
-    print("\nLa struttura JSON è corretta e gli attributi estranei sono stati filtrati.")
+    if not prodotti_dal_db:
+        print("Database vuoto o errore di connessione.")
+    else:
+        print(f"Trovati {len(prodotti_dal_db)} prodotti nel database.")
+        
+        # 2. Trasforma ogni prodotto nel formato WordPress
+        payload_finale = []
+        for record in prodotti_dal_db:
+            json_prodotto = generate_wp_json(record)
+            payload_finale.append(json_prodotto)
+            
+        # 3. Stampa il primo per verifica (per non intasare il terminale)
+        print("\nAnteprima del primo prodotto esportato:")
+        print(json.dumps(payload_finale[0], indent=4, ensure_ascii=False))
+        
+        print(f"\nOperazione completata. {len(payload_finale)} prodotti pronti per l'export.")
