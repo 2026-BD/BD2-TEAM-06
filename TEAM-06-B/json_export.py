@@ -25,7 +25,7 @@ def build_custom_attributes(db_record):
     return cleaned_attrs
 
 def fetch_data_from_db():
-    """Connette a MongoDB ed estrae i record reali."""
+    """Connette a MongoDB ed estrae i record."""
     try:
         # Legge le impostazioni dal file config.json
         with open('config.json', 'r') as f:
@@ -76,8 +76,17 @@ def generate_wp_json(db_record):
 
     return {k: v for k, v in output.items() if v is not None}
 
+def save_to_json_file(data, filename="wordpress_import.json"):
+    """Salva il payload finale in un file JSON fisico."""
+    try:
+        with open(filename, 'w', encoding='utf-8') as f:
+            json.dump(data, f, indent=4, ensure_ascii=False)
+        print(f"\nSuccesso: File '{filename}' generato correttamente nella cartella corrente.")
+    except Exception as e:
+        print(f"Errore durante il salvataggio del file: {e}")
+
 if __name__ == "__main__":
-    print("--- Avvio Esportazione Dati")
+    print("--- Avvio Esportazione Dati ---")
     
     # 1. Recupera i dati dal DB
     prodotti_dal_db = fetch_data_from_db()
@@ -93,8 +102,15 @@ if __name__ == "__main__":
             json_prodotto = generate_wp_json(record)
             payload_finale.append(json_prodotto)
             
-        # 3. Stampa il primo per verifica (per non intasare il terminale)
-        print("\nAnteprima del primo prodotto esportato:")
-        print(json.dumps(payload_finale[0], indent=4, ensure_ascii=False))
+        # 3. Stampa TUTTI i prodotti a terminale
+        print("\n--- ANTEPRIMA DI TUTTI I PRODOTTI ESPORTATI ---")
+        for i, prodotto in enumerate(payload_finale, 1):
+            print(f"\nPRODOTTO #{i}:")
+            print(json.dumps(prodotto, indent=4, ensure_ascii=False))
+            print("-" * 30)
         
-        print(f"\nOperazione completata. {len(payload_finale)} prodotti pronti per l'export.")
+        # 4. Salvataggio fisico del file JSON
+        print("\nAvvio salvataggio file...")
+        save_to_json_file(payload_finale)
+        
+        print(f"\nOperazione completata. {len(payload_finale)} prodotti esportati e pronti per WordPress.")
