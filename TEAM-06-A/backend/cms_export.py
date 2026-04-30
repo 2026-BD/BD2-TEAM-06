@@ -16,6 +16,12 @@ class TransformationTrace(BaseModel):
     field: str
     source: str
     transformation: str
+
+    # Minimal, efficient traceability (Req.10): keep short previews only.
+    original_preview: str = ""
+    result_preview: str = ""
+
+    # Backward compatible field (kept for older consumers).
     value_preview: str = ""
 
 
@@ -97,23 +103,29 @@ def _build_wordpress_post(document: dict[str, Any]) -> tuple[dict[str, Any], lis
     seo = ai.get("seo") or {}
 
     product_name = _as_str(processed.get("productName"))
-    title = _as_str(ai.get("title")) or product_name
-    full_text = _as_str(ai.get("full_text"))
-    short_description = _as_str(ai.get("short_description"))
+    ai_title = _as_str(ai.get("title"))
+    title = ai_title or product_name
+
+    ai_full_text = _as_str(ai.get("full_text"))
+    ai_short_description = _as_str(ai.get("short_description"))
     product_description = _as_str(processed.get("productDescription"))
-    content = full_text or product_description
-    excerpt = short_description or _truncate(product_description, 220)
+
+    content = ai_full_text or product_description
+    excerpt = ai_short_description or _truncate(product_description, 220)
 
     brand = _normalized_label(processed.get("brand"))
     category = _normalized_label(processed.get("categoryName"))
     tags = [value for value in [brand, category] if value]
     categories = [category] if category else []
 
+    slug_source = f"{product_name}-{_as_str(processed.get('productId'))}"
+    slug = _slugify(slug_source)
+
     post_payload = {
         "title": title,
         "content": content,
         "excerpt": excerpt,
-        "slug": _slugify(f"{product_name}-{processed.get('productId', '')}"),
+        "slug": slug,
         "status": "draft",
         "date_gmt": _utc_timestamp_iso(),
         "featured_media_url": _as_str(processed.get("productImage")) or None,
@@ -134,30 +146,48 @@ def _build_wordpress_post(document: dict[str, Any]) -> tuple[dict[str, Any], lis
             field="wordpress_post.title",
             source="ai_generated_content.title -> fallback processed_data.productName",
             transformation="fallback-first-not-empty",
+            original_preview=_truncate(ai_title, 80),
+            result_preview=_truncate(title, 80),
             value_preview=_truncate(title, 80),
         ),
         TransformationTrace(
             field="wordpress_post.content",
             source="ai_generated_content.full_text -> fallback processed_data.productDescription",
             transformation="fallback-first-not-empty",
+            original_preview=_truncate(ai_full_text, 80),
+            result_preview=_truncate(content, 80),
             value_preview=_truncate(content, 80),
         ),
         TransformationTrace(
             field="wordpress_post.excerpt",
             source="ai_generated_content.short_description -> fallback processed_data.productDescription",
             transformation="fallback + truncate(220)",
+            original_preview=_truncate(ai_short_description or product_description, 80),
+            result_preview=_truncate(excerpt, 80),
             value_preview=_truncate(excerpt, 80),
         ),
         TransformationTrace(
             field="wordpress_post.slug",
             source="processed_data.productName + processed_data.productId",
             transformation="slugify",
-            value_preview=post_payload["slug"],
+            original_preview=_truncate(slug_source, 80),
+            result_preview=slug,
+            value_preview=slug,
+        ),
+        TransformationTrace(
+            field="wordpress_post.taxonomy",
+            source="processed_data.brand + processed_data.categoryName",
+            transformation="normalize labels + map to categories/tags",
+            original_preview=_truncate(f"brand={brand or '∅'}; category={category or '∅'}", 80),
+            result_preview=_truncate(f"categories={categories}; tags={tags}", 80),
+            value_preview=_truncate(f"categories={categories}; tags={tags}", 80),
         ),
         TransformationTrace(
             field="wordpress_post.meta",
             source="processed_data + ai_generated_content.seo + ai_generated_content.reviews_summary",
             transformation="field mapping",
+            original_preview="processed_data/ai_generated_content",
+            result_preview="meta fields mapped",
             value_preview="meta fields mapped",
         ),
     ]
