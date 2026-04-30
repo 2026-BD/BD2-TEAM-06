@@ -23,6 +23,18 @@ docker --version
 docker-compose --version
 ```
 
+**Scelte Architetturali:**
+* **Generazione AI:** Abbiamo utilizzato le API di Pollinations.ai (modello generativo *Turbo*) per creare dinamicamente immagini fotorealistiche basate sul nome e sulle caratteristiche del prodotto.
+* **Storage dei Dati:** Invece di appesantire il database salvando i file binari (GridFS o BinData) direttamente nei documenti, abbiamo optato per la **memorizzazione tramite percorsi (file paths)**. Questa è la *best practice* per database scalabili.
+* **Struttura MongoDB:** Ogni documento nella collezione `products` contiene ora un array `images` aggiornato, con il campo `file_path` che punta al file locale (es. `product_images/nome_prodotto.jpg`).
+
+**Note per l'esecuzione:**
+A causa delle dimensioni e per mantenere pulito il repository, la cartella `product_images/` contenente i file fisici `.jpg` è stata inserita nel `.gitignore`. 
+Per visualizzare le immagini in locale è necessario:
+1. Assicurarsi di avere il database attivo.
+2. Eseguire lo script di generazione: `python image_manager.py`
+3. Le immagini verranno scaricate e il database si aggiornerà automaticamente con i percorsi corretti.
+
 ## Struttura Progetto
 
 ```text
@@ -32,9 +44,13 @@ TEAM-06-B/
 ├── data/                        # Dataset di test (mock data)
 │   ├── feed_test_mybody.csv     
 │   └── feed_test_mybody.xml   
-├── data_ingestion.py            # Script di caricamento dati su MongoDB
+├── data_ingestion.py            # Script di caricamento grezzo dei dati su MongoDB
+├── ai_enrichment.py             # Script per generazione AI testi SEO e recensioni
+├── image_manager.py             # Script per la generazione e memorizzazione di immagini su mongodb
 ├── docker-compose.yml           # Configurazione container MongoDB
-├── config.json                  # Parametri di connessione al database
-├── requirements.txt             # Dipendenze Python (pymongo)
-└── .gitignore                   # Esclusione file non necessari (es. venv/)
+├── config.json                  # Parametri di connessione e settaggi pipeline
+├── requirements.txt             # Dipendenze Python (pymongo, google-genai, tenacity, ecc.)
+├── setup_env.sh                 # Script di installazione automatizzata bash
+├── .env                         # Credenziali e chiavi segrete
+└── .gitignore                   # Esclusione file non necessari (es. venv/, .env)
 ```

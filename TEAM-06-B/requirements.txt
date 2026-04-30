@@ -1,1 +1,4 @@
 pymongo
+google-genai
+python-dotenv
+tenacity
