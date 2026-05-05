@@ -47,6 +47,14 @@ class TestWordPressWxr(unittest.TestCase):
         self.assertEqual(len(titles), 1)
         self.assertIn("Racchetta Pro 3000", titles[0].text or "")
 
+    def test_wxr_single_includes_featured_image(self) -> None:
+        item = build_wordpress_export_item(self._base_document())
+        xml_text = build_wxr_from_wordpress_export(item, is_envelope=False)
+
+        self.assertIn('<img src="https://example.com/img/sku-123.jpg"', xml_text)
+        self.assertIn("<![CDATA[featured_media_url]]>", xml_text)
+        self.assertIn("<![CDATA[_thumbnail_url]]>", xml_text)
+
     def test_wxr_envelope_contains_two_items(self) -> None:
         docs = [self._base_document(), {**self._base_document(), "internal_id": "int-002"}]
         envelope = build_wordpress_export_envelope(docs)

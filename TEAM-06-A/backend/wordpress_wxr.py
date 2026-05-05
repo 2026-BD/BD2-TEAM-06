@@ -82,6 +82,13 @@ def _xml_escape_attr(value: str) -> str:
     )
 
 
+def _html_image_tag(url: str, alt_text: str) -> str:
+    return (
+        f'<p><img src="{_xml_escape_attr(url)}" '
+        f'alt="{_xml_escape_attr(alt_text)}" loading="lazy" /></p>'
+    )
+
+
 def _slugify(value: str) -> str:
     base = (value or "").strip().lower()
     base = re.sub(r"[^a-z0-9\s-]", "", base)
@@ -151,38 +158,32 @@ def build_wxr_from_wordpress_export(payload: dict[str, Any], *, is_envelope: boo
     parts.append(f"\t<wp:base_site_url>{_cdata(cfg.base_site_url)}</wp:base_site_url>")
     parts.append(f"\t<wp:base_blog_url>{_cdata(cfg.base_blog_url)}</wp:base_blog_url>")
 
-    parts.append(
-        "\t<wp:author>"
-        f"<wp:author_id>{_stable_int_id('author:' + cfg.author_login)}</wp:author_id>"
-        f"<wp:author_login>{_cdata(cfg.author_login)}</wp:author_login>"
-        f"<wp:author_email>{_cdata(cfg.author_email)}</wp:author_email>"
-        f"<wp:author_display_name>{_cdata(cfg.author_display_name)}</wp:author_display_name>"
-        f"<wp:author_first_name>{_cdata(cfg.author_display_name)}</wp:author_first_name>"
-        "<wp:author_last_name><![CDATA[]]></wp:author_last_name>"
-        "</wp:author>"
-    )
+    parts.append("\t<wp:author>")
+    parts.append(f"\t\t<wp:author_id>{_stable_int_id('author:' + cfg.author_login)}</wp:author_id>")
+    parts.append(f"\t\t<wp:author_login>{_cdata(cfg.author_login)}</wp:author_login>")
+    parts.append(f"\t\t<wp:author_email>{_cdata(cfg.author_email)}</wp:author_email>")
+    parts.append(f"\t\t<wp:author_display_name>{_cdata(cfg.author_display_name)}</wp:author_display_name>")
+    parts.append(f"\t\t<wp:author_first_name>{_cdata(cfg.author_display_name)}</wp:author_first_name>")
+    parts.append("\t\t<wp:author_last_name><![CDATA[]]></wp:author_last_name>")
+    parts.append("\t</wp:author>")
 
     for name, term_id in categories.items():
         slug = _slugify(name)
-        parts.append(
-            "\t<wp:category>"
-            f"<wp:term_id>{term_id}</wp:term_id>"
-            f"<wp:category_nicename>{_cdata(slug)}</wp:category_nicename>"
-            "<wp:category_parent></wp:category_parent>"
-            f"<wp:cat_name>{_cdata(name)}</wp:cat_name>"
-            "<wp:category_description><![CDATA[]]></wp:category_description>"
-            "</wp:category>"
-        )
+        parts.append("\t<wp:category>")
+        parts.append(f"\t\t<wp:term_id>{term_id}</wp:term_id>")
+        parts.append(f"\t\t<wp:category_nicename>{_cdata(slug)}</wp:category_nicename>")
+        parts.append("\t\t<wp:category_parent></wp:category_parent>")
+        parts.append(f"\t\t<wp:cat_name>{_cdata(name)}</wp:cat_name>")
+        parts.append("\t\t<wp:category_description><![CDATA[]]></wp:category_description>")
+        parts.append("\t</wp:category>")
 
     for name, term_id in tags.items():
         slug = _slugify(name)
-        parts.append(
-            "\t<wp:tag>"
-            f"<wp:term_id>{term_id}</wp:term_id>"
-            f"<wp:tag_slug>{_cdata(slug)}</wp:tag_slug>"
-            f"<wp:tag_name>{_cdata(name)}</wp:tag_name>"
-            "</wp:tag>"
-        )
+        parts.append("\t<wp:tag>")
+        parts.append(f"\t\t<wp:term_id>{term_id}</wp:term_id>")
+        parts.append(f"\t\t<wp:tag_slug>{_cdata(slug)}</wp:tag_slug>")
+        parts.append(f"\t\t<wp:tag_name>{_cdata(name)}</wp:tag_name>")
+        parts.append("\t</wp:tag>")
 
     parts.append(f"\t<generator>{_cdata(cfg.generator)}</generator>")
 
@@ -193,6 +194,7 @@ def build_wxr_from_wordpress_export(payload: dict[str, Any], *, is_envelope: boo
 
         title = str(wp_post.get("title") or "")
         content = str(wp_post.get("content") or "")
+        featured_media_url = str(wp_post.get("featured_media_url") or "").strip()
         excerpt = str(wp_post.get("excerpt") or "")
         slug = str(wp_post.get("slug") or "")
         status = str(wp_post.get("status") or "draft")
@@ -202,6 +204,8 @@ def build_wxr_from_wordpress_export(payload: dict[str, Any], *, is_envelope: boo
 
         deep_link = str(meta.get("source_feed_url") or "")
         guid = deep_link or f"urn:cms:{export_item.get('internal_id','')}"
+        if featured_media_url:
+            content = f"{_html_image_tag(featured_media_url, title)}\n{content}"
 
         post_id = _stable_int_id(str(export_item.get("internal_id") or slug or title))
 
@@ -247,6 +251,9 @@ def build_wxr_from_wordpress_export(payload: dict[str, Any], *, is_envelope: boo
         # Custom fields: meta + payload_hash for traceability.
         payload_hash = str(export_item.get("payload_hash") or "")
         meta_out = dict(meta)
+        if featured_media_url:
+            meta_out["featured_media_url"] = featured_media_url
+            meta_out["_thumbnail_url"] = featured_media_url
         if payload_hash:
             meta_out["cms_payload_hash"] = payload_hash
 
