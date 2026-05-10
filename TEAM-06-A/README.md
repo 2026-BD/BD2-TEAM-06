@@ -101,6 +101,10 @@ Variabili supportate:
 - `MAX_UPLOAD_SIZE_BYTES` (default: `104857600` = 100 MB)
 - `LOG_LEVEL` (default: `INFO`)
 - `GOOGLE_API_KEY`: La tua chiave API per Google Gemini.
+- `WORDPRESS_SITE_URL`: URL base del sito WordPress (es: `https://tuosito.it`)
+- `WORDPRESS_USERNAME`: utente WordPress con permessi di creazione post
+- `WORDPRESS_APPLICATION_PASSWORD`: Application Password WordPress dell'utente
+- `WORDPRESS_REQUEST_TIMEOUT_SECONDS` (default: `30`)
 
 Puoi partire copiando i valori da `backend/.env.example`.
 
@@ -190,6 +194,12 @@ Nel frontend (`frontend/src/App.tsx`) l'upload mostra un popup con:
   - `transformation_trace` con tracciabilità minima dei mapping/fallback applicati.
   - `payload_hash` per identificare in modo univoco il payload preparato.
 - Durante la preparazione export viene registrato lo step `CMS_EXPORT_PREPARATION` in `pipeline_metadata.steps_log` e vengono aggiornati i metadati `pipeline_metadata.wp_sync.last_prepared_at` e `pipeline_metadata.wp_sync.last_prepared_payload_hash`.
+- Per automatizzare la pubblicazione senza passare da `Tools -> Import`, il backend espone:
+  - `POST /api/sync/wordpress/<internal_id>`: genera l'export del prodotto e crea il post direttamente via WordPress REST API.
+  - `POST /api/sync/wordpress?limit=20`: esegue la pubblicazione batch.
+- Per generare il file XML WordPress pronto per import:
+  - `POST /api/generate-wordpress-xml`: costruisce l'export WXR batch e salva/aggiorna il file su filesystem in `/wordpress/wordpress-export.xml` (la directory viene creata automaticamente se assente).
+- Ogni sync traccia lo step `CMS_SYNC` in `pipeline_metadata.steps_log` e aggiorna `pipeline_metadata.wp_sync` con esito, `last_attempt`, `wp_post_id` ed eventuale errore.
 
 ## Vincoli implementati
 

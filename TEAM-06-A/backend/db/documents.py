@@ -27,6 +27,7 @@ class DocumentModel:
     STEP_AI_ENRICHMENT = "AI_ENRICHMENT"
     STEP_IMAGE_ENRICHMENT = "IMAGE_ENRICHMENT"
     STEP_CMS_EXPORT_PREPARATION = "CMS_EXPORT_PREPARATION"
+    STEP_CMS_SYNC = "CMS_SYNC"
     STATUS_DROPPED = "DROPPED"
     RAW_ID_CANDIDATES = (
         "productId",
@@ -461,4 +462,59 @@ class DocumentModel:
             return False
 
         LOGGER.info("Document marked CMS export prepared: internal_id=%s", internal_id)
+        return True
+
+    @staticmethod
+    def mark_wordpress_sync_result(
+        internal_id: str,
+        *,
+        synced: bool,
+        payload_hash: str,
+        wp_post_id: int | None = None,
+        error_message: str | None = None,
+    ) -> bool:
+        collection = DocumentModel.get_collection()
+        now = datetime.utcnow()
+
+        step_log_entry = {
+            "step": DocumentModel.STEP_CMS_SYNC,
+            "timestamp": now,
+            "status": "success" if synced else "failed",
+            "target": "wordpress",
+            "payload_hash": payload_hash,
+            "wp_post_id": wp_post_id,
+        }
+        if error_message:
+            step_log_entry["error"] = error_message
+
+        update_set: dict[str, Any] = {
+            "pipeline_metadata.wp_sync.synced": synced,
+            "pipeline_metadata.wp_sync.last_attempt": now,
+            "pipeline_metadata.wp_sync.wp_post_id": wp_post_id,
+            "pipeline_metadata.wp_sync.last_error": error_message or None,
+        }
+        if synced:
+            update_set["pipeline_metadata.wp_sync.last_synced_at"] = now
+
+        result = collection.update_one(
+            {"internal_id": internal_id},
+            {
+                "$set": update_set,
+                "$addToSet": {
+                    "pipeline_metadata.steps_completed": DocumentModel.STEP_CMS_SYNC
+                },
+                "$push": {"pipeline_metadata.steps_log": step_log_entry},
+            },
+        )
+
+        if result.matched_count == 0:
+            LOGGER.warning("Document not found for CMS sync result: internal_id=%s", internal_id)
+            return False
+
+        LOGGER.info(
+            "Document marked CMS sync result: internal_id=%s synced=%s wp_post_id=%s",
+            internal_id,
+            synced,
+            wp_post_id,
+        )
         return True

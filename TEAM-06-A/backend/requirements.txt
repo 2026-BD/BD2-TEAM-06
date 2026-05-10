@@ -7,6 +7,7 @@ pymongo>=4.6,<5
 Faker>=24,<40
 google-genai>=0.8,<2
 ddgs
+requests>=2.31,<3
 
 # Optional
 # pytest>=8,<9
