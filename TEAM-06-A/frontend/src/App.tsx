@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { FileUploadCard } from './components/FileUploadCard'
 import { Navbar } from './components/Navbar'
-import { PrimaryButton } from './components/PrimaryButton'
 import { ReviewSimulator } from './components/ReviewSimulator'
 import { ContentGenerator } from './components/ContentGenerator'
 import { ProductDashboard } from './components/ProductDashboard'
+import { WordpressXmlGeneratorCard } from './components/WordpressXmlGeneratorCard'
 
 type UploadSummary = {
   ingestedDocCount: number
@@ -393,17 +393,7 @@ function App() {
 
                 <FileUploadCard files={selectedFiles} onFilesSelected={handleFilesSelected} />
 
-                <motion.div
-                  initial={{ opacity: 0, y: 18 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.18, duration: 0.6 }}
-                  className="flex w-full max-w-xl flex-col items-center gap-3 sm:flex-row sm:justify-center"
-                >
-                  <PrimaryButton className="w-full sm:w-auto">Start Processing</PrimaryButton>
-                  <PrimaryButton variant="ghost" className="w-full sm:w-auto">
-                    View Guidelines
-                  </PrimaryButton>
-                </motion.div>
+                <WordpressXmlGeneratorCard />
               </motion.div>
             )}
 
