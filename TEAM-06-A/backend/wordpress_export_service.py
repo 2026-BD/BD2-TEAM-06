@@ -10,7 +10,7 @@ from wordpress_wxr import build_wxr_from_wordpress_export
 
 LOGGER = logging.getLogger(__name__)
 
-WORDPRESS_EXPORT_DIR = Path("TEAM-06-A/backend/wordpress")
+WORDPRESS_EXPORT_DIR = Path(__file__).parent / "wordpress"
 WORDPRESS_EXPORT_FILENAME = "wordpress-export.xml"
 
 

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { PrimaryButton } from './PrimaryButton'
-import { generateWordpressXml } from '../services/wordpressApi'
+import { downloadWordpressXml, generateWordpressXml } from '../services/wordpressApi'
 
 type GeneratorStatus = 'idle' | 'loading' | 'success' | 'error'
 
@@ -15,9 +15,10 @@ export function WordpressXmlGeneratorCard() {
 
     try {
       const response = await generateWordpressXml()
+      await downloadWordpressXml(response.totalItems, response.fileName)
       setStatus('success')
       setFeedback(
-        `${response.message} File: ${response.filePath} · Elementi esportati: ${response.totalItems}`,
+        `${response.message} Download avviato: ${response.fileName} · Elementi esportati: ${response.totalItems}`,
       )
     } catch (error) {
       const message =
