@@ -5,7 +5,6 @@ import { Navbar } from './components/Navbar'
 import { ReviewSimulator } from './components/ReviewSimulator'
 import { ContentGenerator } from './components/ContentGenerator'
 import { ProductDashboard } from './components/ProductDashboard'
-import { WordpressXmlGeneratorCard } from './components/WordpressXmlGeneratorCard'
 
 type UploadSummary = {
   ingestedDocCount: number
@@ -393,7 +392,7 @@ function App() {
 
                 <FileUploadCard files={selectedFiles} onFilesSelected={handleFilesSelected} />
 
-                <WordpressXmlGeneratorCard />
+                {/*<WordpressXmlGeneratorCard />*/}
               </motion.div>
             )}
 
