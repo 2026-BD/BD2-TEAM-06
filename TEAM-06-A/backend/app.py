@@ -2,7 +2,6 @@ import os
 import logging
 import time
 import uuid
-
 from pathlib import Path
 from config import load_backend_env
 from config import get_env_bool, get_env_int, get_env_value

@@ -1,5 +1,5 @@
 from __future__ import annotations
-
+from datetime import datetime
 import logging
 from pathlib import Path
 from typing import Any
@@ -10,8 +10,12 @@ from wordpress_wxr import build_wxr_from_wordpress_export
 
 LOGGER = logging.getLogger(__name__)
 
+
+
+now = datetime.now().strftime("%H-%M-%S")
+
 WORDPRESS_EXPORT_DIR = Path(__file__).parent / "wordpress"
-WORDPRESS_EXPORT_FILENAME = "wordpress-export.xml"
+WORDPRESS_EXPORT_FILENAME = f"wordpress-export<{now}>.xml"
 
 
 class WordPressXmlGenerationError(RuntimeError):

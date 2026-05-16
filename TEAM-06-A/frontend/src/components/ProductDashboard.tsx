@@ -179,9 +179,10 @@ export function ProductDashboard({ products: initialProducts = [] }: { products?
           {['Tutti', 'Con Immagine', 'Incompleti'].map(s => (
             <button key={s} onClick={() => setFilterStatus(s)} className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all ${filterStatus === s ? 'bg-white text-black shadow-sm' : 'text-black/40 hover:text-black/60'}`}>{s}</button>
           ))}
+          <WordpressXmlGeneratorCard />
         </div>
       {/*  inserisci qui il pulsante per l'esportazione XML*/}
-        <WordpressXmlGeneratorCard />
+
       </div>
 
       {/* TABELLA */}
