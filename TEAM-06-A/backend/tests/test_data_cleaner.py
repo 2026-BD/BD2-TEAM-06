@@ -101,7 +101,8 @@ class TestDataCleaner(unittest.TestCase):
         self.assertEqual(cleaned[0]["price"], 189.9)
 
     def test_xml_loader_extracts_prod_nodes(self) -> None:
-        xml_path = Path(__file__).resolve().parents[1] / "example" / "datafeed_1463518.xml"
+        # Fixture lives in datasets_example/ in this repository.
+        xml_path = Path(__file__).resolve().parents[1] / "datasets_example" / "datafeed_low_entry.xml"
         records = load_feed_records(xml_path)
 
         self.assertTrue(len(records) > 0)

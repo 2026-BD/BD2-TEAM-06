@@ -46,6 +46,16 @@ TEAM-06-A/
 
 Apri due terminali separati.
 
+In alternativa puoi avviare MongoDB, backend e frontend in tre terminali con uno script unico:
+
+```bash
+cd TEAM-06-A
+chmod +x start_services.sh
+./start_services.sh
+```
+
+> Nota: lo script richiede che l'ambiente virtuale backend sia già stato creato in `backend/venv`, che le dipendenze frontend (`npm install`) siano già presenti e potrebbe chiedere la password sudo per avviare MongoDB.
+
 ### 1) Avvia il backend (porta 3001) 
 
 ```bash
@@ -91,6 +101,10 @@ Variabili supportate:
 - `MAX_UPLOAD_SIZE_BYTES` (default: `104857600` = 100 MB)
 - `LOG_LEVEL` (default: `INFO`)
 - `GOOGLE_API_KEY`: La tua chiave API per Google Gemini.
+- `WORDPRESS_SITE_URL`: URL base del sito WordPress (es: `https://tuosito.it`)
+- `WORDPRESS_USERNAME`: utente WordPress con permessi di creazione post
+- `WORDPRESS_APPLICATION_PASSWORD`: Application Password WordPress dell'utente
+- `WORDPRESS_REQUEST_TIMEOUT_SECONDS` (default: `30`)
 
 Puoi partire copiando i valori da `backend/.env.example`.
 
@@ -169,6 +183,23 @@ Nel frontend (`frontend/src/App.tsx`) l'upload mostra un popup con:
 - Il contenuto generato viene salvato nel campo `ai_generated_content` del documento MongoDB e lo step `AI_ENRICHMENT` viene tracciato in `pipeline_metadata`.
 - L'endpoint `GET /api/product-content/<internal_id>` permette di recuperare il contenuto AI già salvato senza rigenerarlo.
 - Il pulsante 'Rigenera' consente di sovrascrivere il contenuto esistente aggiornando sia il database che la UI in tempo reale.
+
+### 6. Orchestrazione Export CMS (WordPress)
+
+- Il backend espone due endpoint per costruire l'output finale in formato JSON pronto per importazione automatica in WordPress:
+  - `GET /api/export/wordpress/<internal_id>`: export di un singolo prodotto.
+  - `GET /api/export/wordpress?limit=20`: export batch dei prodotti `CLEANED` con contenuto AI disponibile.
+- Ogni payload contiene:
+  - `wordpress_post` con campi utili al CMS (`title`, `content`, `excerpt`, `slug`, `status`, `categories`, `tags`, `meta`).
+  - `transformation_trace` con tracciabilità minima dei mapping/fallback applicati.
+  - `payload_hash` per identificare in modo univoco il payload preparato.
+- Durante la preparazione export viene registrato lo step `CMS_EXPORT_PREPARATION` in `pipeline_metadata.steps_log` e vengono aggiornati i metadati `pipeline_metadata.wp_sync.last_prepared_at` e `pipeline_metadata.wp_sync.last_prepared_payload_hash`.
+- Per automatizzare la pubblicazione senza passare da `Tools -> Import`, il backend espone:
+  - `POST /api/sync/wordpress/<internal_id>`: genera l'export del prodotto e crea il post direttamente via WordPress REST API.
+  - `POST /api/sync/wordpress?limit=20`: esegue la pubblicazione batch.
+- Per generare il file XML WordPress pronto per import:
+  - `POST /api/generate-wordpress-xml`: costruisce l'export WXR batch e salva/aggiorna il file su filesystem in `/wordpress/wordpress-export.xml` (la directory viene creata automaticamente se assente).
+- Ogni sync traccia lo step `CMS_SYNC` in `pipeline_metadata.steps_log` e aggiorna `pipeline_metadata.wp_sync` con esito, `last_attempt`, `wp_post_id` ed eventuale errore.
 
 ## Vincoli implementati
 

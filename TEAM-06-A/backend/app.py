@@ -1,22 +1,35 @@
 import os
 import logging
-import random
 import time
-import urllib.parse
 import uuid
-
 from pathlib import Path
 from config import load_backend_env
 from config import get_env_bool, get_env_int, get_env_value
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, Response
 from flask_cors import CORS
+from cms_export import (
+    build_wordpress_export_envelope,
+    build_wordpress_export_item,
+    validate_wordpress_export,
+)
+from wordpress_wxr import build_wxr_from_wordpress_export
+from wordpress_sync import (
+    WordPressSyncConfigError,
+    WordPressSyncError,
+    sync_wordpress_envelope,
+    sync_wordpress_item,
+)
+from wordpress_export_service import (
+    WordPressXmlGenerationError,
+    WordPressXmlNoDataError,
+    generate_wordpress_xml_file,
+)
 from data_cleaner import normalize_feed_file, parse_file_raw
 from db.documents import DocumentModel
 from db.mongo import initialize_database
 from review_simulator import generate_fake_reviews
 from upload_service import extract_upload_payload, save_upload
 from dotenv import load_dotenv
-from xmlrpc import client
 from google import genai
 from datetime import datetime
 from ddgs import DDGS
@@ -429,6 +442,246 @@ def delete_image():
     if success:
         return jsonify({"status": "success"}), 200
     return jsonify({"error": "Not found"}), 404
+
+
+@app.route('/api/export/wordpress/<internal_id>', methods=['GET'])
+def export_wordpress_single(internal_id):
+    try:
+        product = DocumentModel.get_document_for_wordpress_export(internal_id)
+        if not product:
+            return jsonify({"error": "Prodotto non trovato o non pronto per export WordPress"}), 404
+
+        payload = build_wordpress_export_item(product)
+        validate_wordpress_export(payload, is_envelope=False)
+
+        DocumentModel.mark_wordpress_export_preparation(
+            internal_id=internal_id,
+            payload_hash=payload.get("payload_hash", ""),
+            trace_count=len(payload.get("transformation_trace", [])),
+        )
+        return jsonify(payload), 200
+    except Exception:
+        logger.exception("Errore durante export WordPress singolo")
+        return jsonify({"error": "Errore durante la costruzione dell'export WordPress"}), 500
+
+
+@app.route('/api/export/wordpress', methods=['GET'])
+def export_wordpress_batch():
+    try:
+        limit = int(request.args.get("limit", 20))
+    except ValueError:
+        return jsonify({"error": "Parametro 'limit' deve essere un numero intero valido"}), 400
+
+    if limit <= 0:
+        return jsonify({"error": "Parametro 'limit' deve essere > 0"}), 400
+    if limit > DocumentModel.MAX_EXPORT_BATCH_LIMIT:
+        return jsonify({"error": f"Parametro 'limit' deve essere <= {DocumentModel.MAX_EXPORT_BATCH_LIMIT}"}), 400
+
+    try:
+        products = DocumentModel.get_documents_for_wordpress_export(limit=limit)
+        payload = build_wordpress_export_envelope(products)
+        validate_wordpress_export(payload, is_envelope=True)
+
+        for item in payload.get("items", []):
+            DocumentModel.mark_wordpress_export_preparation(
+                internal_id=item.get("internal_id", ""),
+                payload_hash=item.get("payload_hash", ""),
+                trace_count=len(item.get("transformation_trace", [])),
+            )
+        return jsonify(payload), 200
+    except Exception:
+        logger.exception("Errore durante export WordPress batch")
+        return jsonify({"error": "Errore durante la costruzione dell'export WordPress batch"}), 500
+
+
+@app.route('/api/export/wordpress/wxr/<internal_id>', methods=['GET'])
+def export_wordpress_wxr_single(internal_id):
+    try:
+        product = DocumentModel.get_document_for_wordpress_export(internal_id)
+        if not product:
+            return jsonify({"error": "Prodotto non trovato o non pronto per export WordPress"}), 404
+
+        payload = build_wordpress_export_item(product)
+        validate_wordpress_export(payload, is_envelope=False)
+
+        DocumentModel.mark_wordpress_export_preparation(
+            internal_id=internal_id,
+            payload_hash=payload.get("payload_hash", ""),
+            trace_count=len(payload.get("transformation_trace", [])),
+        )
+
+        wxr = build_wxr_from_wordpress_export(payload, is_envelope=False)
+        filename = f"wordpress-export-{internal_id}.xml"
+        return Response(
+            wxr,
+            mimetype="application/xml",
+            headers={"Content-Disposition": f"attachment; filename={filename}"},
+        )
+    except Exception:
+        logger.exception("Errore durante export WordPress WXR singolo")
+        return jsonify({"error": "Errore durante la costruzione del WXR WordPress"}), 500
+
+
+@app.route('/api/export/wordpress/wxr', methods=['GET'])
+def export_wordpress_wxr_batch():
+    try:
+        limit = int(request.args.get("limit", 20))
+    except ValueError:
+        return jsonify({"error": "Parametro 'limit' deve essere un numero intero valido"}), 400
+
+    if limit <= 0:
+        return jsonify({"error": "Parametro 'limit' deve essere > 0"}), 400
+    if limit > DocumentModel.MAX_EXPORT_BATCH_LIMIT:
+        return jsonify({"error": f"Parametro 'limit' deve essere <= {DocumentModel.MAX_EXPORT_BATCH_LIMIT}"}), 400
+
+    try:
+        products = DocumentModel.get_documents_for_wordpress_export(limit=limit)
+        payload = build_wordpress_export_envelope(products)
+        validate_wordpress_export(payload, is_envelope=True)
+
+        for item in payload.get("items", []):
+            DocumentModel.mark_wordpress_export_preparation(
+                internal_id=item.get("internal_id", ""),
+                payload_hash=item.get("payload_hash", ""),
+                trace_count=len(item.get("transformation_trace", [])),
+            )
+
+        wxr = build_wxr_from_wordpress_export(payload, is_envelope=True)
+        filename = "wordpress-export-batch.xml"
+        return Response(
+            wxr,
+            mimetype="application/xml",
+            headers={"Content-Disposition": f"attachment; filename={filename}"},
+        )
+    except Exception:
+        logger.exception("Errore durante export WordPress WXR batch")
+        return jsonify({"error": "Errore durante la costruzione del WXR WordPress batch"}), 500
+
+
+@app.route('/api/generate-wordpress-xml', methods=['POST'])
+def generate_wordpress_xml():
+    payload = request.get_json(silent=True) or {}
+    limit_raw = payload.get("limit", 20)
+
+    try:
+        limit = int(limit_raw)
+    except (TypeError, ValueError):
+        return jsonify({"error": "Parametro 'limit' deve essere un numero intero valido"}), 400
+
+    try:
+        result = generate_wordpress_xml_file(limit=limit)
+        return jsonify(
+            {
+                "message": "File XML WordPress generato con successo.",
+                "filePath": result["file_path"],
+                "fileName": result["file_name"],
+                "totalItems": result["total_items"],
+                "sizeBytes": result["size_bytes"],
+            }
+        ), 200
+    except WordPressXmlNoDataError as exc:
+        logger.warning("Nessun dato disponibile per export XML WordPress: %s", exc)
+        return jsonify({"error": str(exc)}), 404
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except WordPressXmlGenerationError as exc:
+        logger.exception("Errore filesystem durante generazione XML WordPress")
+        return jsonify({"error": str(exc)}), 500
+    except Exception:
+        logger.exception("Errore interno durante generazione XML WordPress")
+        return jsonify({"error": "Errore interno durante la generazione del file XML WordPress"}), 500
+
+
+@app.route('/api/sync/wordpress/<internal_id>', methods=['POST'])
+def sync_wordpress_single(internal_id):
+    payload_hash = ""
+    try:
+        product = DocumentModel.get_document_for_wordpress_export(internal_id)
+        if not product:
+            return jsonify({"error": "Prodotto non trovato o non pronto per sync WordPress"}), 404
+
+        payload = build_wordpress_export_item(product)
+        validate_wordpress_export(payload, is_envelope=False)
+        payload_hash = payload.get("payload_hash", "")
+
+        DocumentModel.mark_wordpress_export_preparation(
+            internal_id=internal_id,
+            payload_hash=payload_hash,
+            trace_count=len(payload.get("transformation_trace", [])),
+        )
+
+        sync_result = sync_wordpress_item(payload)
+        DocumentModel.mark_wordpress_sync_result(
+            internal_id=internal_id,
+            synced=True,
+            payload_hash=payload_hash,
+            wp_post_id=sync_result.get("wp_post_id"),
+        )
+        return jsonify(sync_result), 200
+    except WordPressSyncConfigError as exc:
+        logger.exception("Configurazione WordPress non valida")
+        return jsonify({"error": str(exc)}), 500
+    except WordPressSyncError as exc:
+        logger.exception("Errore sync WordPress singolo")
+        DocumentModel.mark_wordpress_sync_result(
+            internal_id=internal_id,
+            synced=False,
+            payload_hash=payload_hash,
+            error_message=str(exc),
+        )
+        return jsonify({"error": f"Sync WordPress fallita: {exc}"}), 502
+    except Exception:
+        logger.exception("Errore durante sync WordPress singolo")
+        if payload_hash:
+            DocumentModel.mark_wordpress_sync_result(
+                internal_id=internal_id,
+                synced=False,
+                payload_hash=payload_hash,
+                error_message="Errore interno backend durante sync WordPress",
+            )
+        return jsonify({"error": "Errore durante il sync WordPress"}), 500
+
+
+@app.route('/api/sync/wordpress', methods=['POST'])
+def sync_wordpress_batch():
+    try:
+        limit = int(request.args.get("limit", 20))
+    except ValueError:
+        return jsonify({"error": "Parametro 'limit' deve essere un numero intero valido"}), 400
+
+    if limit <= 0:
+        return jsonify({"error": "Parametro 'limit' deve essere > 0"}), 400
+    if limit > DocumentModel.MAX_EXPORT_BATCH_LIMIT:
+        return jsonify({"error": f"Parametro 'limit' deve essere <= {DocumentModel.MAX_EXPORT_BATCH_LIMIT}"}), 400
+
+    try:
+        products = DocumentModel.get_documents_for_wordpress_export(limit=limit)
+        payload = build_wordpress_export_envelope(products)
+        validate_wordpress_export(payload, is_envelope=True)
+
+        for item in payload.get("items", []):
+            DocumentModel.mark_wordpress_export_preparation(
+                internal_id=item.get("internal_id", ""),
+                payload_hash=item.get("payload_hash", ""),
+                trace_count=len(item.get("transformation_trace", [])),
+            )
+
+        sync_result = sync_wordpress_envelope(payload)
+        for item_result in sync_result.get("items", []):
+            DocumentModel.mark_wordpress_sync_result(
+                internal_id=item_result.get("internal_id", ""),
+                synced=item_result.get("status") == "success",
+                payload_hash=item_result.get("payload_hash", ""),
+                wp_post_id=item_result.get("wp_post_id"),
+                error_message=item_result.get("error"),
+            )
+        return jsonify(sync_result), 200
+    except WordPressSyncConfigError as exc:
+        logger.exception("Configurazione WordPress non valida")
+        return jsonify({"error": str(exc)}), 500
+    except Exception:
+        logger.exception("Errore durante sync WordPress batch")
+        return jsonify({"error": "Errore durante il sync batch WordPress"}), 500
 
 if __name__ == '__main__':
     logging.basicConfig(level=getattr(logging, LOG_LEVEL, logging.INFO), format='%(asctime)s %(levelname)s %(name)s - %(message)s')

@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { WordpressXmlGeneratorCard } from './WordpressXmlGeneratorCard'
 
 interface Product {
   internal_id: string;
@@ -178,7 +179,10 @@ export function ProductDashboard({ products: initialProducts = [] }: { products?
           {['Tutti', 'Con Immagine', 'Incompleti'].map(s => (
             <button key={s} onClick={() => setFilterStatus(s)} className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all ${filterStatus === s ? 'bg-white text-black shadow-sm' : 'text-black/40 hover:text-black/60'}`}>{s}</button>
           ))}
+          <WordpressXmlGeneratorCard />
         </div>
+      {/*  inserisci qui il pulsante per l'esportazione XML*/}
+
       </div>
 
       {/* TABELLA */}
@@ -231,7 +235,7 @@ export function ProductDashboard({ products: initialProducts = [] }: { products?
                         </div>
                       </td>
                       <td className="px-6 py-4 text-right">
-                        <button onClick={() => setSelectedProduct(prod)} className="px-4 py-2 rounded-xl bg-black text-white text-[10px] font-bold hover:bg-indigo-600 transition-all shadow-md active:scale-95">GESTISCI →</button>
+                        <button onClick={() => setSelectedProduct(prod)} className="px-4 py-2 rounded-xl bg-black text-white text-[10px] font-bold hover:bg-neutral-800 transition-all shadow-md active:scale-95">GESTISCI →</button>
                       </td>
                     </motion.tr>
                   ))}
