@@ -1,0 +1,218 @@
+[
+    {
+        "title": "Whey Protein Isolate 100%",
+        "short_description": "Proteine del siero del latte isolate ad alto assorbimento.",
+        "full_text": "Proteine del siero del latte isolate ad alto assorbimento.",
+        "images": [
+            "http://img.com/whey.jpg"
+        ],
+        "custom_attributes": {
+            "formato": "Polvere",
+            "gusto": "Cioccolato",
+            "peso_netto_grammi": "1000",
+            "allergeni": [
+                "Lattosio",
+                "Soia"
+            ],
+            "senza_glutine": true
+        }
+    },
+    {
+        "title": "MultiVit Essential",
+        "short_description": "Complesso multivitaminico giornaliero per il supporto energetico.",
+        "full_text": "Complesso multivitaminico giornaliero per il supporto energetico.",
+        "images": [
+            "http://img.com/vit.jpg"
+        ],
+        "custom_attributes": {
+            "formato": "Compresse",
+            "gusto": "Neutro",
+            "peso_netto_grammi": "150",
+            "vegano": true,
+            "senza_glutine": true
+        }
+    },
+    {
+        "title": "Manubrio Esagonale in Ghisa",
+        "short_description": "Manubrio esagonale anti-rotolamento con impugnatura ergonomica.",
+        "full_text": "Manubrio esagonale anti-rotolamento con impugnatura ergonomica.",
+        "images": [
+            "http://img.com/manubrio.jpg"
+        ],
+        "custom_attributes": {
+            "tipo_attrezzo": "Manubrio",
+            "materiale": "Ghisa",
+            "peso_kg": "10.0",
+            "dimensioni_cm": "100x15",
+            "tipologia_allenamento": [
+                "Forza",
+                "Ipertrofia"
+            ]
+        }
+    },
+    {
+        "title": "Tappetino Yoga Antiscivolo",
+        "short_description": "Tappetino in TPE ecologico ideale per yoga e pilates.",
+        "full_text": "Tappetino in TPE ecologico ideale per yoga e pilates.",
+        "images": [
+            "http://img.com/mat.jpg"
+        ],
+        "custom_attributes": {
+            "tipo_attrezzo": "Tappetino",
+            "materiale": "TPE",
+            "dimensioni_cm": "183x61",
+            "tipologia_allenamento": [
+                "Yoga",
+                "Pilates"
+            ]
+        }
+    },
+    {
+        "title": "Gel Aloe Vera Lenitivo",
+        "short_description": "Gel puro di aloe vera per rinfrescare e idratare la pelle.",
+        "full_text": "Gel puro di aloe vera per rinfrescare e idratare la pelle.",
+        "images": [
+            "http://img.com/aloe.jpg"
+        ],
+        "custom_attributes": {
+            "zona_applicazione": [
+                "Corpo"
+            ],
+            "tipo_pelle_consigliata": "Tutti",
+            "volume_ml": "200",
+            "ingredienti_chiave": [
+                "Aloe Vera"
+            ],
+            "bio_certificato": true
+        }
+    },
+    {
+        "title": "Olio Massaggio Muscolare",
+        "short_description": "Olio all'arnica per il recupero muscolare post allenamento.",
+        "full_text": "Olio all'arnica per il recupero muscolare post allenamento.",
+        "images": [
+            "http://img.com/olio.jpg"
+        ],
+        "custom_attributes": {
+            "zona_applicazione": [
+                "Corpo",
+                "Gambe"
+            ],
+            "tipo_pelle_consigliata": "Secca",
+            "volume_ml": "100",
+            "ingredienti_chiave": [
+                "Arnica",
+                "Olio di Girasole"
+            ],
+            "bio_certificato": true
+        }
+    },
+    {
+        "title": "Whey Protein Isolate 100%",
+        "short_description": "Proteine del siero del latte isolate ad alto assorbimento.",
+        "full_text": "Proteine del siero del latte isolate ad alto assorbimento.",
+        "images": [
+            "http://img.com/whey.jpg"
+        ],
+        "custom_attributes": {
+            "formato": "Polvere",
+            "gusto": "Cioccolato",
+            "peso_netto_grammi": "1000",
+            "allergeni": [
+                "Lattosio",
+                "Soia"
+            ],
+            "senza_glutine": true
+        }
+    },
+    {
+        "title": "MultiVit Essential",
+        "short_description": "Complesso multivitaminico giornaliero per il supporto energetico.",
+        "full_text": "Complesso multivitaminico giornaliero per il supporto energetico.",
+        "images": [
+            "http://img.com/vit.jpg"
+        ],
+        "custom_attributes": {
+            "formato": "Compresse",
+            "gusto": "Neutro",
+            "peso_netto_grammi": "150",
+            "vegano": true,
+            "senza_glutine": true
+        }
+    },
+    {
+        "title": "Manubrio Esagonale in Ghisa",
+        "short_description": "Manubrio esagonale anti-rotolamento con impugnatura ergonomica.",
+        "full_text": "Manubrio esagonale anti-rotolamento con impugnatura ergonomica.",
+        "images": [
+            "http://img.com/manubrio.jpg"
+        ],
+        "custom_attributes": {
+            "tipo_attrezzo": "Manubrio",
+            "materiale": "Ghisa",
+            "peso_kg": "10.0",
+            "dimensioni_cm": "100x15",
+            "tipologia_allenamento": [
+                "Forza",
+                "Ipertrofia"
+            ]
+        }
+    },
+    {
+        "title": "Tappetino Yoga Antiscivolo",
+        "short_description": "Tappetino in TPE ecologico ideale per yoga e pilates.",
+        "full_text": "Tappetino in TPE ecologico ideale per yoga e pilates.",
+        "images": [
+            "http://img.com/mat.jpg"
+        ],
+        "custom_attributes": {
+            "tipo_attrezzo": "Tappetino",
+            "materiale": "TPE",
+            "dimensioni_cm": "183x61",
+            "tipologia_allenamento": [
+                "Yoga",
+                "Pilates"
+            ]
+        }
+    },
+    {
+        "title": "Gel Aloe Vera Lenitivo",
+        "short_description": "Gel puro di aloe vera per rinfrescare e idratare la pelle.",
+        "full_text": "Gel puro di aloe vera per rinfrescare e idratare la pelle.",
+        "images": [
+            "http://img.com/aloe.jpg"
+        ],
+        "custom_attributes": {
+            "zona_applicazione": [
+                "Corpo"
+            ],
+            "tipo_pelle_consigliata": "Tutti",
+            "volume_ml": "200",
+            "ingredienti_chiave": [
+                "Aloe Vera"
+            ],
+            "bio_certificato": true
+        }
+    },
+    {
+        "title": "Olio Massaggio Muscolare",
+        "short_description": "Olio all'arnica per il recupero muscolare post allenamento.",
+        "full_text": "Olio all'arnica per il recupero muscolare post allenamento.",
+        "images": [
+            "http://img.com/olio.jpg"
+        ],
+        "custom_attributes": {
+            "zona_applicazione": [
+                "Corpo",
+                "Gambe"
+            ],
+            "tipo_pelle_consigliata": "Secca",
+            "volume_ml": "100",
+            "ingredienti_chiave": [
+                "Arnica",
+                "Olio di Girasole"
+            ],
+            "bio_certificato": true
+        }
+    }
+]
